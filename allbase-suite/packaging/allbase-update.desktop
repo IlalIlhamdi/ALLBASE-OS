@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pembaruan & Pemulihan ALLBASE OS
+Name[id]=Pembaruan & Pemulihan ALLBASE OS
+Comment=Perbarui keamanan, buat titik pemulihan, dan perbaiki sistem otomatis
+Comment[id]=Perbarui keamanan, buat titik pemulihan, dan perbaiki sistem otomatis
+Exec=/usr/bin/allbase-update
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

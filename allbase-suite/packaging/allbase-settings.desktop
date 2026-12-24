@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pengaturan ALLBASE OS
+Name[id]=Pengaturan ALLBASE OS
+Comment=Pengaturan jaringan, layar, suara, printer, tampilan, dan perangkat Anda
+Comment[id]=Pengaturan jaringan, layar, suara, printer, tampilan, dan perangkat Anda
+Exec=/usr/bin/allbase-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;System;X-XFCE;
+StartupNotify=true

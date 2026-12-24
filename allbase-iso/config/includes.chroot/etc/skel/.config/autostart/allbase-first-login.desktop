@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Penyiapan Awal ALLBASE OS
+Comment=Menyiapkan bookmark folder pribadi Bahasa Indonesia saat masuk pertama kali
+Exec=/usr/local/bin/allbase-first-login
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/allbase-core",
+    "crates/allbase-setup",
+    "crates/allbase-adaptive",
+    "crates/allbase-control",
+    "crates/allbase-settings",
+    "crates/allbase-installer",
+    "crates/allbase-monitor",
+    "crates/allbase-update",
+    "crates/allbase-exe-helper",
+    "crates/allbase-pkg-helper",
+    "crates/allbase-welcome",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+authors = ["ALLBASE OS Contributors"]
+repository = "https://github.com/allbase-os/allbase-os"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

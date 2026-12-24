@@ -1,0 +1,19 @@
+# Rust build artifacts & packaged .deb outputs
+allbase-suite/target/
+allbase-suite/dist/
+
+# live-build temporary & output directories
+allbase-iso/.build/
+allbase-iso/binary/
+allbase-iso/cache/
+allbase-iso/chroot/
+allbase-iso/output/
+allbase-iso/*.iso
+allbase-iso/*.iso.sha256
+allbase-iso/config/packages.chroot/*.deb
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~

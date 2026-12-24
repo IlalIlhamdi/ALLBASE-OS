@@ -1,0 +1,108 @@
+// Token desain Tri-Hybrid UX ALLBASE OS (Slint Edition 1.19)
+// Sudut membulat 10-16px, ikon squircle seragam, font Inter / Plus Jakarta Sans,
+// serta efek kaca `backdrop-blur` kondisional khusus Mode Estetik dengan fallback solid di Mode Performa.
+
+export global Theme {
+    in-out property <bool> aesthetic-mode: false;
+
+    // Tipografi
+    out property <string> font-family: "Plus Jakarta Sans";
+
+    // Geometri & sudut membulat (10px-16px)
+    out property <length> radius-sm: 10px;
+    out property <length> radius-md: 12px;
+    out property <length> radius-lg: 16px;
+
+    // Efek kaca adaptif: 14px saat Mode Estetik, 0px (nonaktif penuh) saat Mode Performa
+    out property <length> glass-blur: aesthetic-mode ? 14px : 0px;
+
+    // Palet warna cerah modern berdaya kontras tinggi
+    out property <color> canvas-bg: #f3f6fb;
+    out property <color> surface-card: aesthetic-mode ? #ffffffc6 : #fffffff5;
+    out property <color> surface-subtle: aesthetic-mode ? #eef4ffc4 : #f4f7fc;
+    out property <color> surface-border: aesthetic-mode ? #ffffffd8 : #d9e2ef;
+
+    out property <color> text-primary: #141b2d;
+    out property <color> text-secondary: #4c5c75;
+    out property <color> text-on-accent: #ffffff;
+
+    out property <color> accent: #2563eb;
+    out property <color> accent-hover: #1d4ed8;
+    out property <color> accent-soft: #e6efff;
+
+    out property <color> success-bg: #e7f7ef;
+    out property <color> success-fg: #0d7a54;
+
+    out property <color> warning-bg: #fff5e5;
+    out property <color> warning-fg: #9a5b08;
+
+    out property <color> danger-bg: #fdecec;
+    out property <color> danger-fg: #b42318;
+}
+
+export component AdaptiveCard inherits Rectangle {
+    border-radius: Theme.radius-lg;
+    background: Theme.surface-card;
+    border-width: 1px;
+    border-color: Theme.surface-border;
+    backdrop-blur: Theme.glass-blur;
+    clip: true;
+
+    @children
+}
+
+export component SquircleBadge inherits Rectangle {
+    in property <string> glyph: "A";
+    in property <color> fill-color: Theme.accent;
+    in property <color> glyph-color: Theme.text-on-accent;
+    in property <length> badge-size: 40px;
+
+    width: badge-size;
+    height: badge-size;
+    border-radius: Theme.radius-md;
+    background: fill-color;
+
+    Text {
+        text: glyph;
+        color: glyph-color;
+        font-family: Theme.font-family;
+        font-size: badge-size * 0.44;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> selected: false;
+    callback clicked();
+
+    height: 36px;
+    border-radius: Theme.radius-md;
+    background: primary
+        ? (touch.has-hover ? Theme.accent-hover : Theme.accent)
+        : (selected ? Theme.accent-soft : (touch.has-hover ? #e8effa : Theme.surface-subtle));
+    border-width: primary ? 0px : 1px;
+    border-color: selected ? Theme.accent : Theme.surface-border;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            clicked();
+        }
+    }
+
+    Text {
+        text: label;
+        color: primary
+            ? Theme.text-on-accent
+            : (selected ? Theme.accent : Theme.text-primary);
+        font-family: Theme.font-family;
+        font-size: 13px;
+        font-weight: primary || selected ? 600 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

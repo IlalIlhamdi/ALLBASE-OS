@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>ALLBASE OS</vendor>
+  <vendor_url>https://allbase-os.org</vendor_url>
+
+  <action id="id.my.allbase.package.manage">
+    <description>Install or update application packages</description>
+    <description xml:lang="id">Pasang atau perbarui aplikasi dan sistem</description>
+    <message>Enter your computer password to install or update applications.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk memasang atau memperbarui aplikasi.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/apt-get</annotate>
+  </action>
+
+  <action id="id.my.allbase.helper.manage">
+    <description>Run verified ALLBASE OS administrative helper</description>
+    <description xml:lang="id">Jalankan pengaturan sistem ALLBASE OS</description>
+    <message>Enter your computer password to change protected system or application settings.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk mengubah pengaturan aplikasi atau perlindungan sistem.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/allbase/allbase-pkg-helper</annotate>
+  </action>
+
+  <action id="id.my.allbase.system.repair">
+    <description>Run automated system maintenance and recovery</description>
+    <description xml:lang="id">Jalankan perbaikan sistem otomatis</description>
+    <message>Enter your computer password to repair system components automatically.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk menjalankan perbaikan sistem otomatis.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/dpkg</annotate>
+  </action>
+
+  <action id="id.my.allbase.system.snapshot">
+    <description>Create or restore a system recovery point</description>
+    <description xml:lang="id">Kelola titik pemulihan sistem</description>
+    <message>Enter your computer password to create or restore a system recovery point.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk membuat atau memulihkan titik pemulihan sistem.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/timeshift</annotate>
+  </action>
+</policyconfig>

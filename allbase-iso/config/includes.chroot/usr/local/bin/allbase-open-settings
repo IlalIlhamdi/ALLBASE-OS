@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+# Pembuka Pengaturan ALLBASE OS (Super+I):
+# Utamakan binary resmi `/usr/bin/allbase-settings`; fallback hanya jika belum terpasang.
+
+if [ -x /usr/bin/allbase-settings ]; then
+    exec /usr/bin/allbase-settings "$@"
+fi
+if command -v allbase-settings >/dev/null 2>&1; then
+    exec allbase-settings "$@"
+fi
+
+exec xfce4-settings-manager "$@"

@@ -1,0 +1,315 @@
+import { ScrollView } from "std-widgets.slint";
+import {
+    ThemeState,
+    AllbaseCard,
+    AllbaseButton,
+    AllbaseToggle,
+    AllbaseProgressBar,
+    AllbaseBanner,
+} from "theme.slint";
+
+export { ThemeState }
+
+export struct SnapshotRowItem {
+    name: string,
+    date-label: string,
+    description: string,
+}
+
+component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked <=> tab-touch.clicked;
+
+    height: 36px;
+    border-radius: ThemeState.radius-md;
+    background: active
+        ? ThemeState.accent
+        : (tab-touch.has-hover ? ThemeState.surface-subtle : transparent);
+
+    tab-touch := TouchArea {
+        mouse-cursor: pointer;
+    }
+
+    Text {
+        text: label;
+        color: active ? ThemeState.text-on-accent : ThemeState.text-primary;
+        font-family: ThemeState.font-family;
+        font-size: 13px;
+        font-weight: active ? 700 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component UpdateWindow inherits Window {
+    title: "Pembaruan & Pemulihan ALLBASE OS";
+    default-font-family: ThemeState.font-family;
+    min-width: 780px;
+    min-height: 560px;
+    preferred-width: 880px;
+    preferred-height: 620px;
+    background: ThemeState.background;
+
+    // 0 = Pembaruan & Perbaikan, 1 = Kembalikan Sistem
+    in-out property <int> active-tab: 0;
+    in-out property <bool> demo-mode: false;
+    in-out property <bool> is-busy: false;
+
+    // Ringkasan Pembaruan
+    in-out property <int> security-updates: 0;
+    in-out property <int> app-updates: 0;
+    in-out property <bool> auto-restart: false;
+    in-out property <float> progress-value: 0.0;
+    in-out property <string> status-text: "Tekan Cek Pembaruan untuk memeriksa pembaruan keamanan dan aplikasi terbaru.";
+
+    // Peringatan ruang disk kurang sebelum snapshot Timeshift
+    in-out property <bool> show-low-disk-warning: false;
+    in-out property <string> low-disk-message: "";
+
+    // Banner galat ramah (FriendlyError)
+    in-out property <bool> has-error: false;
+    in-out property <string> error-title: "";
+    in-out property <string> error-description: "";
+    in-out property <string> error-suggestion: "";
+
+    // Tab Kembalikan Sistem (Timeshift)
+    in-out property <[SnapshotRowItem]> snapshots: [];
+
+    callback check-updates();
+    callback start-updates(bool);
+    callback dismiss-low-disk();
+    callback start-auto-repair();
+    callback refresh-snapshots();
+    callback create-snapshot-now();
+    callback restore-snapshot(string);
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+
+        HorizontalLayout {
+            alignment: space-between;
+            spacing: 12px;
+
+            VerticalLayout {
+                alignment: center;
+                Text { text: "Pembaruan & Pemulihan"; color: ThemeState.text-primary; font-size: 18px; font-weight: 700; }
+                Text {
+                    text: demo-mode
+                        ? "Mode Simulasi — Pratinjau pembaruan, titik pemulihan, & perbaikan otomatis"
+                        : "Jaga komputer Anda tetap aman, mutakhir, dan mudah dipulihkan kapan saja";
+                    color: ThemeState.text-secondary;
+                    font-size: 12px;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                TabButton { label: "Pembaruan"; width: 124px; active: active-tab == 0; clicked => { active-tab = 0; } }
+                TabButton { label: "Kembalikan Sistem"; width: 164px; active: active-tab == 1; clicked => { active-tab = 1; } }
+            }
+        }
+
+        if has-error: AllbaseBanner {
+            tone: "danger";
+            title: error-title;
+            description: error-description;
+            suggestion: error-suggestion;
+            show-action: false;
+        }
+
+        if show-low-disk-warning: AllbaseCard {
+            highlighted: true;
+
+            VerticalLayout {
+                padding: 14px;
+                spacing: 10px;
+
+                Text { text: "Ruang Penyimpanan Terbatas untuk Titik Pemulihan"; color: ThemeState.warning; font-size: 13px; font-weight: 700; }
+                Text { text: low-disk-message; color: ThemeState.text-primary; font-size: 12px; wrap: word-wrap; }
+
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    AllbaseButton { label: "Batal"; variant: "secondary"; width: 92px; height: 32px; clicked => { dismiss-low-disk(); } }
+                    AllbaseButton { label: "Lanjut Tanpa Titik Pemulihan"; variant: "primary"; width: 220px; height: 32px; clicked => { start-updates(false); } }
+                }
+            }
+        }
+
+        // =====================================================================
+        // TAB 0: PEMBARUAN SISTEM & PERBAIKAN OTOMATIS
+        // =====================================================================
+        if active-tab == 0: VerticalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+
+            HorizontalLayout {
+                spacing: 12px;
+
+                AllbaseCard {
+                    horizontal-stretch: 1;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 4px;
+                        Text { text: "Pembaruan Keamanan"; color: ThemeState.text-secondary; font-size: 12px; font-weight: 600; }
+                        Text { text: "\{security-updates}"; color: security-updates > 0 ? ThemeState.accent : ThemeState.success; font-size: 26px; font-weight: 700; }
+                        Text {
+                            text: security-updates > 0
+                                ? "Disarankan segera dipasang untuk perlindungan perangkat Anda"
+                                : "Keamanan perangkat dalam kondisi terbaru";
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                AllbaseCard {
+                    horizontal-stretch: 1;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 4px;
+                        Text { text: "Pembaruan Aplikasi"; color: ThemeState.text-secondary; font-size: 12px; font-weight: 600; }
+                        Text { text: "\{app-updates}"; color: ThemeState.text-primary; font-size: 26px; font-weight: 700; }
+                        Text {
+                            text: app-updates > 0
+                                ? "Perbaikan fitur & stabilitas aplikasi harian Anda"
+                                : "Semua aplikasi sudah versi terbaru";
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            AllbaseCard {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+
+                    AllbaseProgressBar { progress: progress-value; }
+                    Text { text: status-text; color: ThemeState.text-primary; font-size: 13px; wrap: word-wrap; }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        spacing: 10px;
+
+                        AllbaseToggle {
+                            checked <=> auto-restart;
+                            label: "Mulai ulang otomatis setelah selesai";
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            AllbaseButton { label: "Cek Pembaruan"; variant: "secondary"; width: 140px; enabled: !is-busy; clicked => { check-updates(); } }
+                            AllbaseButton {
+                                label: "Perbarui Sekarang";
+                                variant: "primary";
+                                width: 164px;
+                                enabled: !is-busy && (security-updates + app-updates) > 0;
+                                clicked => { start-updates(true); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            AllbaseCard {
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 14px;
+                    alignment: space-between;
+
+                    VerticalLayout {
+                        spacing: 3px;
+                        horizontal-stretch: 1;
+                        Text { text: "Perbaiki Sistem Otomatis"; color: ThemeState.text-primary; font-size: 14px; font-weight: 700; }
+                        Text {
+                            text: "Bila aplikasi gagal dipasang, suara hilang, atau Wi-Fi mendadak macet, tekan tombol ini untuk merapikan sistem secara otomatis.";
+                            color: ThemeState.text-secondary;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    AllbaseButton {
+                        label: "Perbaiki Sekarang";
+                        variant: "secondary";
+                        width: 164px;
+                        enabled: !is-busy;
+                        clicked => { start-auto-repair(); }
+                    }
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; background: transparent; }
+        }
+
+        // =====================================================================
+        // TAB 1: KEMBALIKAN SISTEM (TIMESHIFT)
+        // =====================================================================
+        if active-tab == 1: VerticalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text { text: "Daftar Titik Pemulihan Tersimpan"; color: ThemeState.text-primary; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    AllbaseButton { label: "Segarkan"; variant: "secondary"; width: 100px; height: 34px; enabled: !is-busy; clicked => { refresh-snapshots(); } }
+                    AllbaseButton { label: "Buat Titik Pemulihan"; variant: "primary"; width: 174px; height: 34px; enabled: !is-busy; clicked => { create-snapshot-now(); } }
+                }
+            }
+
+            AllbaseCard {
+                vertical-stretch: 1;
+
+                ScrollView {
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 8px;
+
+                        if snapshots.length == 0: Text {
+                            text: "Belum ada titik pemulihan yang ditemukan. Titik pemulihan otomatis dibuat sebelum pembaruan sistem penting.";
+                            color: ThemeState.text-secondary;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+
+                        for snap in snapshots: Rectangle {
+                            height: 54px;
+                            border-radius: ThemeState.radius-sm;
+                            background: ThemeState.surface-subtle;
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                alignment: space-between;
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text { text: snap.date-label; color: ThemeState.text-primary; font-size: 13px; font-weight: 700; }
+                                    Text { text: snap.description; color: ThemeState.text-secondary; font-size: 11px; }
+                                }
+
+                                AllbaseButton {
+                                    label: "Pulihkan";
+                                    variant: "danger";
+                                    width: 102px;
+                                    height: 32px;
+                                    enabled: !is-busy;
+                                    clicked => { restore-snapshot(snap.name); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

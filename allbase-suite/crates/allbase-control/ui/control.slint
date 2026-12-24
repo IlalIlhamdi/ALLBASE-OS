@@ -1,0 +1,737 @@
+import { ScrollView } from "std-widgets.slint";
+import {
+    ThemeState,
+    AllbaseCard,
+    AllbaseButton,
+    AllbaseProgressBar,
+} from "theme.slint";
+
+export { ThemeState }
+
+export struct WifiItemData {
+    ssid: string,
+    strength-label: string,
+    secured: bool,
+    active: bool,
+}
+
+export struct AudioSinkData {
+    id: string,
+    label: string,
+    selected: bool,
+}
+
+component ControlSlider inherits Rectangle {
+    in-out property <int> value: 50;
+    in property <string> badge-text: "50%";
+    in property <bool> interactive <=> slider-touch.enabled;
+    callback value-changed(int);
+
+    height: 36px;
+    border-radius: ThemeState.radius-md;
+    background: ThemeState.surface-subtle;
+    border-width: 1px;
+    border-color: ThemeState.hairline-border;
+    opacity: slider-touch.enabled ? 1.0 : 0.52;
+    clip: true;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        height: parent.height;
+        width: parent.width * (Math.max(0, Math.min(100, value)) / 100.0);
+        border-radius: ThemeState.radius-md;
+        background: ThemeState.accent;
+
+        animate width { duration: 90ms; easing: ease-out; }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        alignment: end;
+
+        Text {
+            text: badge-text;
+            color: value > 78 ? ThemeState.text-on-accent : ThemeState.text-primary;
+            font-family: ThemeState.font-family;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+
+    slider-touch := TouchArea {
+        enabled: true;
+        mouse-cursor: slider-touch.enabled ? pointer : default;
+
+        clicked => {
+            if (self.width > 0px) {
+                value = Math.round(Math.max(0.0, Math.min(100.0, (self.mouse-x / self.width) * 100.0)));
+                value-changed(value);
+            }
+        }
+
+        moved => {
+            if (self.pressed && self.width > 0px) {
+                value = Math.round(Math.max(0.0, Math.min(100.0, (self.mouse-x / self.width) * 100.0)));
+                value-changed(value);
+            }
+        }
+    }
+}
+
+component SegmentedChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked <=> chip-touch.clicked;
+
+    height: 34px;
+    border-radius: ThemeState.radius-sm;
+    background: active
+        ? ThemeState.accent
+        : (chip-touch.has-hover ? ThemeState.accent-soft : ThemeState.surface-subtle);
+    border-width: active ? 0px : 1px;
+    border-color: ThemeState.hairline-border;
+
+    chip-touch := TouchArea {
+        mouse-cursor: pointer;
+    }
+
+    Text {
+        text: label;
+        color: active ? ThemeState.text-on-accent : ThemeState.text-primary;
+        font-family: ThemeState.font-family;
+        font-size: 12px;
+        font-weight: active ? 700 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component ControlWindow inherits Window {
+    title: "Pusat Kontrol ALLBASE OS";
+    default-font-family: ThemeState.font-family;
+    min-width: 376px;
+    min-height: 580px;
+    preferred-width: 404px;
+    preferred-height: 660px;
+    background: ThemeState.background;
+
+    in-out property <bool> demo-mode: false;
+    in-out property <string> status-toast: "";
+
+    // Wi-Fi
+    in-out property <bool> wifi-available: false;
+    in-out property <bool> wifi-enabled: false;
+    in-out property <string> wifi-status: "Memeriksa Wi-Fi...";
+    in-out property <bool> wifi-list-expanded: false;
+    in-out property <[WifiItemData]> wifi-networks: [];
+
+    // Bluetooth
+    in-out property <bool> bt-available: false;
+    in-out property <bool> bt-powered: false;
+    in-out property <string> bt-status: "Memeriksa Bluetooth...";
+
+    // Suara
+    in-out property <bool> audio-available: false;
+    in-out property <int> audio-volume: 50;
+    in-out property <bool> audio-muted: false;
+    in-out property <string> audio-note: "Memeriksa suara...";
+    in-out property <[AudioSinkData]> audio-sinks: [];
+
+    // Kecerahan Layar
+    in-out property <bool> brightness-available: false;
+    in-out property <int> brightness-percent: 80;
+    in-out property <string> brightness-note: "Layar Eksternal";
+
+    // Mode Adaptif (0 = Otomatis, 1 = Estetik, 2 = Performa)
+    in-out property <int> adaptive-override-index: 0;
+    in-out property <string> adaptive-mode-badge: "Mode Performa";
+
+    // Indikator Cepat
+    in-out property <int> ram-percent: 0;
+    in-out property <string> ram-label: "Memori: 0%";
+    in-out property <string> battery-label: "Daya Listrik";
+
+    callback toggle-wifi();
+    callback toggle-bluetooth();
+    callback toggle-dark-mode();
+    callback set-audio-volume(int);
+    callback toggle-audio-mute();
+    callback select-audio-sink(string);
+    callback set-brightness(int);
+    callback select-adaptive-override(int);
+    callback refresh-all();
+    callback open-settings();
+    callback open-monitor();
+
+    // Latar gradien lembut hanya dirender saat Mode Estetik aktif (fallback polos pada Mode Performa)
+    if ThemeState.aesthetic-mode: Rectangle {
+        x: -50px;
+        y: -60px;
+        width: 240px;
+        height: 240px;
+        border-radius: 120px;
+        background: ThemeState.dark-mode ? #0a84ff30 : #60a5fa3c;
+    }
+
+    if ThemeState.aesthetic-mode: Rectangle {
+        x: parent.width - 180px;
+        y: parent.height - 190px;
+        width: 220px;
+        height: 220px;
+        border-radius: 110px;
+        background: ThemeState.dark-mode ? #6366f128 : #818cf830;
+    }
+
+    ScrollView {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+
+            // Header Pusat Kontrol
+            HorizontalLayout {
+                alignment: space-between;
+                spacing: 8px;
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+
+                    Text {
+                        text: "Pusat Kontrol";
+                        color: ThemeState.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    if demo-mode: Rectangle {
+                        height: 20px;
+                        border-radius: 10px;
+                        background: ThemeState.warning-bg;
+
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+
+                            Text {
+                                text: "Simulasi";
+                                color: ThemeState.warning;
+                                font-size: 10px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: end;
+
+                    Rectangle {
+                        height: 26px;
+                        border-radius: 13px;
+                        background: ThemeState.aesthetic-mode ? ThemeState.accent-soft : ThemeState.success-bg;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+
+                            Text {
+                                text: adaptive-mode-badge;
+                                color: ThemeState.aesthetic-mode ? ThemeState.accent : ThemeState.success;
+                                font-size: 11px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    SegmentedChip {
+                        label: "Segarkan";
+                        width: 74px;
+                        height: 26px;
+                        clicked => {
+                            refresh-all();
+                        }
+                    }
+                }
+            }
+
+            // Baris 1 Grid Cepat: Wi-Fi & Bluetooth
+            HorizontalLayout {
+                spacing: 10px;
+
+                AllbaseCard {
+                    horizontal-stretch: 1;
+                    highlighted: wifi-enabled;
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            toggle-wifi();
+                        }
+                    }
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            Rectangle {
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 16px;
+                                background: wifi-enabled ? ThemeState.accent : ThemeState.surface-subtle;
+
+                                Text {
+                                    text: "W";
+                                    color: wifi-enabled ? ThemeState.text-on-accent : ThemeState.text-secondary;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            Text {
+                                text: wifi-available ? (wifi-enabled ? "Aktif" : "Mati") : "Tidak Ada";
+                                color: wifi-enabled ? ThemeState.accent : ThemeState.text-secondary;
+                                font-size: 11px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: "Wi-Fi";
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: wifi-status;
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                AllbaseCard {
+                    horizontal-stretch: 1;
+                    highlighted: bt-powered;
+
+                    TouchArea {
+                        mouse-cursor: bt-available ? pointer : default;
+                        clicked => {
+                            if (bt-available) {
+                                toggle-bluetooth();
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            Rectangle {
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 16px;
+                                background: bt-powered ? ThemeState.accent : ThemeState.surface-subtle;
+
+                                Text {
+                                    text: "B";
+                                    color: bt-powered ? ThemeState.text-on-accent : ThemeState.text-secondary;
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            Text {
+                                text: bt-available ? (bt-powered ? "Aktif" : "Mati") : "Tidak Ada";
+                                color: bt-powered ? ThemeState.accent : ThemeState.text-secondary;
+                                font-size: 11px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: "Bluetooth";
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: bt-status;
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+
+            // Daftar 5 Jaringan Wi-Fi Terdekat (bisa dibuka/tutup)
+            if wifi-available && wifi-enabled && wifi-networks.length > 0: AllbaseCard {
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+
+                        Text {
+                            text: "Jaringan Wi-Fi Terdekat";
+                            color: ThemeState.text-primary;
+                            font-size: 12px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+
+                        SegmentedChip {
+                            label: wifi-list-expanded ? "Sembunyikan" : "Lihat 5 Terdekat";
+                            width: 116px;
+                            height: 24px;
+                            clicked => {
+                                wifi-list-expanded = !wifi-list-expanded;
+                            }
+                        }
+                    }
+
+                    if wifi-list-expanded: VerticalLayout {
+                        spacing: 6px;
+
+                        for net in wifi-networks: Rectangle {
+                            height: 32px;
+                            border-radius: ThemeState.radius-sm;
+                            background: net.active ? ThemeState.accent-soft : ThemeState.surface-subtle;
+
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                alignment: space-between;
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+
+                                    Text {
+                                        text: net.ssid;
+                                        color: ThemeState.text-primary;
+                                        font-size: 12px;
+                                        font-weight: net.active ? 700 : 500;
+                                        vertical-alignment: center;
+                                    }
+
+                                    if net.active: Text {
+                                        text: "• Tersambung";
+                                        color: ThemeState.accent;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Text {
+                                    text: net.secured ? "\{net.strength-label} • Terkunci" : net.strength-label;
+                                    color: ThemeState.text-secondary;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Baris 2 Grid Cepat: Tema Gelap/Terang & Indikator RAM/Baterai
+            HorizontalLayout {
+                spacing: 10px;
+
+                AllbaseCard {
+                    horizontal-stretch: 1;
+                    highlighted: ThemeState.dark-mode;
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            toggle-dark-mode();
+                        }
+                    }
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 16px;
+                            background: ThemeState.dark-mode ? ThemeState.accent : ThemeState.warning-bg;
+
+                            Text {
+                                text: ThemeState.dark-mode ? "M" : "T";
+                                color: ThemeState.dark-mode ? ThemeState.text-on-accent : ThemeState.warning;
+                                font-size: 13px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: ThemeState.dark-mode ? "Mode Gelap" : "Mode Terang";
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: "Ketuk untuk mengganti tema";
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                        }
+                    }
+                }
+
+                AllbaseCard {
+                    horizontal-stretch: 1;
+
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+
+                        Text {
+                            text: "Status Perangkat";
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: ram-label;
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                            font-weight: 600;
+                        }
+
+                        AllbaseProgressBar {
+                            progress: ram-percent / 100.0;
+                        }
+
+                        Text {
+                            text: battery-label;
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                        }
+                    }
+                }
+            }
+
+            // Kartu Suara: Slider Tebal + Tombol Mute + Pemilih Output Cepat
+            AllbaseCard {
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 10px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+
+                        Text {
+                            text: "Suara";
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+
+                        SegmentedChip {
+                            label: audio-muted ? "Bisu (Aktif)" : "Bisukan";
+                            active: audio-muted;
+                            width: 96px;
+                            height: 26px;
+                            clicked => {
+                                toggle-audio-mute();
+                            }
+                        }
+                    }
+
+                    ControlSlider {
+                        value <=> audio-volume;
+                        interactive: audio-available;
+                        badge-text: audio-available
+                            ? (audio-muted ? "Bisu" : "\{audio-volume}%")
+                            : "Tidak Tersedia";
+                        value-changed(v) => {
+                            set-audio-volume(v);
+                        }
+                    }
+
+                    if audio-sinks.length > 0: HorizontalLayout {
+                        spacing: 6px;
+
+                        for sink in audio-sinks: SegmentedChip {
+                            label: sink.label;
+                            active: sink.selected;
+                            horizontal-stretch: 1;
+                            height: 30px;
+                            clicked => {
+                                select-audio-sink(sink.id);
+                            }
+                        }
+                    }
+
+                    if !audio-available: Text {
+                        text: audio-note;
+                        color: ThemeState.text-secondary;
+                        font-size: 11px;
+                    }
+                }
+            }
+
+            // Kartu Kecerahan Layar (atau keterangan Layar Eksternal pada PC desktop)
+            AllbaseCard {
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+
+                        Text {
+                            text: "Kecerahan Layar";
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: brightness-available ? "\{brightness-percent}%" : brightness-note;
+                            color: ThemeState.text-secondary;
+                            font-size: 11px;
+                            font-weight: 600;
+                        }
+                    }
+
+                    if brightness-available: ControlSlider {
+                        value <=> brightness-percent;
+                        interactive: true;
+                        badge-text: "\{brightness-percent}%";
+                        value-changed(v) => {
+                            set-brightness(v);
+                        }
+                    }
+
+                    if !brightness-available: Rectangle {
+                        height: 32px;
+                        border-radius: ThemeState.radius-sm;
+                        background: ThemeState.surface-subtle;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+
+                            Text {
+                                text: "Layar Eksternal — atur kecerahan lewat tombol fisik monitor";
+                                color: ThemeState.text-secondary;
+                                font-size: 11px;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Kartu Mode Adaptif (Otomatis / Estetik / Performa via D-Bus id.my.allbase.Adaptive)
+            AllbaseCard {
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+
+                    Text {
+                        text: "Tampilan Adaptif Memori";
+                        color: ThemeState.text-primary;
+                        font-size: 13px;
+                        font-weight: 700;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        SegmentedChip {
+                            label: "Otomatis";
+                            active: adaptive-override-index == 0;
+                            horizontal-stretch: 1;
+                            clicked => {
+                                select-adaptive-override(0);
+                            }
+                        }
+
+                        SegmentedChip {
+                            label: "Estetik";
+                            active: adaptive-override-index == 1;
+                            horizontal-stretch: 1;
+                            clicked => {
+                                select-adaptive-override(1);
+                            }
+                        }
+
+                        SegmentedChip {
+                            label: "Performa";
+                            active: adaptive-override-index == 2;
+                            horizontal-stretch: 1;
+                            clicked => {
+                                select-adaptive-override(2);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if status-toast != "": Text {
+                text: status-toast;
+                color: ThemeState.text-secondary;
+                font-size: 11px;
+                horizontal-alignment: center;
+            }
+
+            // Pintasan Cepat ke Pengaturan & Pemantau Sistem
+            HorizontalLayout {
+                spacing: 8px;
+
+                AllbaseButton {
+                    label: "Pengaturan";
+                    variant: "secondary";
+                    horizontal-stretch: 1;
+                    clicked => {
+                        open-settings();
+                    }
+                }
+
+                AllbaseButton {
+                    label: "Pemantau Sistem";
+                    variant: "secondary";
+                    horizontal-stretch: 1;
+                    clicked => {
+                        open-monitor();
+                    }
+                }
+            }
+        }
+    }
+}

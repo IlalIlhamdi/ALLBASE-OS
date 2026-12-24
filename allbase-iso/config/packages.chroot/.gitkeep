@@ -1,0 +1,2 @@
+# Paket .deb ALLBASE Suite disalin ke sini otomatis melalui:
+#   cd allbase-suite && ./scripts/build-debs.sh --sync-to-iso

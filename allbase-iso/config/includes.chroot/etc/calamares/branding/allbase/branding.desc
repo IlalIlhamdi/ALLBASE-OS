@@ -1,0 +1,35 @@
+---
+componentName: allbase
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 840px,560px
+windowPlacement: center
+
+strings:
+    productName:         ALLBASE OS
+    shortProductName:    ALLBASE
+    version:             Lite Alpha 0
+    shortVersion:        alpha0
+    versionedName:       ALLBASE OS Lite Alpha 0
+    shortVersionedName:  ALLBASE Lite Alpha 0
+    bootloaderEntryName: ALLBASE OS
+    productUrl:          https://allbase-os.org
+    supportUrl:          https://allbase-os.org/bantuan
+    knownIssuesUrl:      https://allbase-os.org/catatan-rilis
+    releaseNotesUrl:     https://allbase-os.org/catatan-rilis
+
+images:
+    productLogo:         "logo.svg"
+    productIcon:         "logo.svg"
+    productWelcome:      "welcome.svg"
+
+slideshow:               "slideshow.qml"
+slideshowAPI:            2
+
+style:
+    SidebarBackground:        "#141b2d"
+    SidebarText:              "#cbd5e1"
+    SidebarTextCurrent:       "#ffffff"
+    SidebarBackgroundCurrent: "#2563eb"

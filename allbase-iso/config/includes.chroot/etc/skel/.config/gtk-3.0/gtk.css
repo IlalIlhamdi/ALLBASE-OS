@@ -1,0 +1,34 @@
+/* ALLBASE OS — Gaya Panel Floating Modern & Sudut Membulat (10-16px) */
+
+.xfce4-panel.background {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    margin: 4px 10px 8px 10px;
+}
+
+.xfce4-panel.background button {
+    border-radius: 10px;
+    padding: 2px 8px;
+    transition: background-color 140ms ease;
+}
+
+.xfce4-panel.background button:hover {
+    background-color: rgba(37, 99, 235, 0.12);
+}
+
+.xfce4-panel.background button:checked {
+    background-color: rgba(37, 99, 235, 0.18);
+    color: #1d4ed8;
+}
+
+#whiskermenu-window {
+    border-radius: 16px;
+    border: 1px solid rgba(203, 213, 225, 0.85);
+}
+
+menu,
+popover,
+.csd decoration {
+    border-radius: 12px;
+}

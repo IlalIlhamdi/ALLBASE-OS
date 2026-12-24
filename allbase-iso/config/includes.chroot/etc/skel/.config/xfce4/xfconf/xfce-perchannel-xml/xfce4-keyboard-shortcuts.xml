@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<channel name="xfce4-keyboard-shortcuts" version="1.0">
+  <property name="commands" type="empty">
+    <property name="default" type="empty">
+      <property name="&lt;Alt&gt;F2" type="empty">
+        <property name="startup-notify" type="empty"/>
+      </property>
+      <property name="Print" type="empty"/>
+    </property>
+    <property name="custom" type="empty">
+      <property name="override" type="bool" value="true"/>
+      <!-- Super_L -> Whisker Menu -->
+      <property name="Super_L" type="string" value="xfce4-popup-whiskermenu"/>
+      <!-- Super+A -> Pusat Kontrol ALLBASE OS (Control Center) -->
+      <property name="&lt;Super&gt;a" type="string" value="/usr/bin/allbase-control --toggle"/>
+      <!-- Super+E -> File Saya (Thunar) -->
+      <property name="&lt;Super&gt;e" type="string" value="thunar"/>
+      <!-- Super+I -> Pengaturan ALLBASE (allbase-settings terpasang di /usr/bin) -->
+      <property name="&lt;Super&gt;i" type="string" value="/usr/local/bin/allbase-open-settings"/>
+      <!-- Super+L -> Kunci Layar (xfce4-screensaver-command -l / dm-tool lock) -->
+      <property name="&lt;Super&gt;l" type="string" value="/usr/local/bin/allbase-lock-screen"/>
+      <!-- Super+P -> Pengaturan Layar / Proyektor -->
+      <property name="&lt;Super&gt;p" type="string" value="xfce4-display-settings --minimal"/>
+      <!-- Super+V -> Riwayat Clipboard -->
+      <property name="&lt;Super&gt;v" type="string" value="xfce4-popup-clipman"/>
+      <!-- Super+Shift+S -> Tangkap Layar Area Langsung ke Clipboard -->
+      <property name="&lt;Shift&gt;&lt;Super&gt;s" type="string" value="xfce4-screenshooter -r -c"/>
+      <!-- Print -> Tangkapan Layar Interaktif -->
+      <property name="Print" type="string" value="xfce4-screenshooter"/>
+      <!-- Ctrl+Shift+Escape -> Pemantau Sistem (allbase-monitor fallback xfce4-taskmanager) -->
+      <property name="&lt;Primary&gt;&lt;Shift&gt;Escape" type="string" value="/usr/local/bin/allbase-open-monitor"/>
+    </property>
+  </property>
+  <property name="xfwm4" type="empty">
+    <property name="default" type="empty">
+      <property name="&lt;Alt&gt;F4" type="empty"/>
+      <property name="&lt;Alt&gt;Tab" type="empty"/>
+    </property>
+    <property name="custom" type="empty">
+      <property name="override" type="bool" value="true"/>
+      <!-- Super+D -> Tampilkan Desktop -->
+      <property name="&lt;Super&gt;d" type="string" value="show_desktop_key"/>
+      <!-- Aero Snap ala Windows: Super+Left / Super+Right / Super+Up -->
+      <property name="&lt;Super&gt;Left" type="string" value="tile_left_key"/>
+      <property name="&lt;Super&gt;Right" type="string" value="tile_right_key"/>
+      <property name="&lt;Super&gt;Up" type="string" value="maximize_window_key"/>
+      <property name="&lt;Super&gt;Down" type="string" value="hide_window_key"/>
+      <!-- Alt+F4 -> Tutup Jendela -->
+      <property name="&lt;Alt&gt;F4" type="string" value="close_window_key"/>
+      <!-- Alt+Tab -> Berpindah Aplikasi -->
+      <property name="&lt;Alt&gt;Tab" type="string" value="cycle_windows_key"/>
+      <property name="&lt;Alt&gt;&lt;Shift&gt;Tab" type="string" value="cycle_reverse_windows_key"/>
+      <property name="&lt;Alt&gt;F10" type="string" value="maximize_window_key"/>
+    </property>
+  </property>
+  <property name="providers" type="array">
+    <value type="string" value="xfwm4"/>
+    <value type="string" value="commands"/>
+  </property>
+</channel>

@@ -1,0 +1,87 @@
+# ==============================================================================
+# ALLBASE OS Lite Alpha 0 — Daftar Paket Chroot (Debian 13.8 Trixie, amd64)
+# Arsip aktif: main contrib non-free-firmware
+# Target hardware: Laptop/PC 64-bit RAM 2–4 GB (HDD / SSD lama)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Core Desktop (Xfce 4.20 minimal — TANPA xfce4-goodies penuh agar hemat RAM)
+# ------------------------------------------------------------------------------
+xfce4
+xfce4-whiskermenu-plugin
+xfce4-pulseaudio-plugin
+xfce4-power-manager
+xfce4-clipman-plugin
+xfce4-screenshooter
+xfce4-screensaver
+xfce4-taskmanager
+lightdm
+slick-greeter
+picom
+dbus-x11
+# Catatan Debian Trixie (13): paket `policykit-1-gnome` telah dihapus dari arsip
+# Trixie karena tidak lagi dirawat upstream. Pengganti resmi penyedia
+# `polkit-1-auth-agent` berbasis GTK3 yang ringan dan kompatibel Xfce 4.20:
+mate-polkit
+
+# ------------------------------------------------------------------------------
+# 2. Hardware, Firmware & Konektivitas
+# ------------------------------------------------------------------------------
+firmware-linux
+firmware-realtek
+firmware-iwlwifi
+firmware-atheros
+network-manager
+network-manager-gnome
+blueman
+pipewire
+pipewire-pulse
+wireplumber
+pavucontrol
+cups
+printer-driver-escpr
+printer-driver-gutenprint
+gvfs-backends
+gvfs-fuse
+mtp-tools
+thunar-archive-plugin
+file-roller
+brightnessctl
+
+# ------------------------------------------------------------------------------
+# 3. Aplikasi Inti (Bebas Bloatware — tanpa AbiWord, Gnumeric, atau raw MPV)
+# ------------------------------------------------------------------------------
+firefox-esr
+# LibreOffice khusus Writer, Calc, dan Impress saja (tanpa Base/Math/Draw)
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-gtk3
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+celluloid
+atril
+# Tersedia resmi di Debian Trixie (`main`, versi 4.1+ds-1)
+fonts-inter
+
+# ------------------------------------------------------------------------------
+# 4. Sistem, Optimasi Memori (ZRAM), Pemulihan, Keamanan & Installer Grafis
+# ------------------------------------------------------------------------------
+zram-tools
+timeshift
+calamares
+calamares-settings-debian
+ufw
+curl
+ca-certificates
+xdg-user-dirs
+locales
+
+# ------------------------------------------------------------------------------
+# 5. Paket Opsional (Hapus tanda '#' jika ingin menambah dukungan ekstra)
+# ------------------------------------------------------------------------------
+# firefox-esr-l10n-id
+# libreoffice-l10n-id
+# fonts-inter-variable
+# firmware-misc-nonfree
+# xfce4-notifyd

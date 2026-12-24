@@ -1,0 +1,50 @@
+#!/bin/bash
+set -euo pipefail
+
+# Hook 0110: Pastikan NetworkManager mengelola seluruh antarmuka jaringan (`managed=true`)
+# dan UFW aktif dengan kebijakan default aman (tolak koneksi masuk, izinkan keluar).
+
+echo "[ALLBASE Hook 0110] Mengonfigurasi NetworkManager dan firewall UFW..."
+
+mkdir -p /etc/NetworkManager/conf.d
+
+if [ -f /etc/NetworkManager/NetworkManager.conf ]; then
+    if grep -qE '^[[:space:]]*managed=' /etc/NetworkManager/NetworkManager.conf; then
+        sed -i 's/^[[:space:]]*managed=.*/managed=true/' /etc/NetworkManager/NetworkManager.conf
+    elif grep -q '^\[ifupdown\]' /etc/NetworkManager/NetworkManager.conf; then
+        sed -i '/^\[ifupdown\]/a managed=true' /etc/NetworkManager/NetworkManager.conf
+    else
+        printf '\n[ifupdown]\nmanaged=true\n' >> /etc/NetworkManager/NetworkManager.conf
+    fi
+fi
+
+cat <<'EOF' > /etc/NetworkManager/conf.d/10-allbase-managed.conf
+[ifupdown]
+managed=true
+EOF
+chmod 0644 /etc/NetworkManager/conf.d/10-allbase-managed.conf
+
+# Pastikan konfigurasi UFW aktif secara persisten saat boot pertama (aman di dalam chroot)
+if [ -f /etc/ufw/ufw.conf ]; then
+    sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+fi
+
+if [ -f /etc/default/ufw ]; then
+    sed -i 's/^DEFAULT_INPUT_POLICY=.*/DEFAULT_INPUT_POLICY="DROP"/' /etc/default/ufw
+    sed -i 's/^DEFAULT_OUTPUT_POLICY=.*/DEFAULT_OUTPUT_POLICY="ACCEPT"/' /etc/default/ufw
+fi
+
+if command -v ufw >/dev/null 2>&1; then
+    # Di lingkungan chroot Docker, modul kernel netfilter mungkin tidak aktif;
+    # fallback `|| true` menjaga build tidak terhenti sementara file konfigurasi tetap aktif saat boot.
+    ufw default deny incoming || true
+    ufw default allow outgoing || true
+    ufw --force enable || true
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable NetworkManager.service || true
+    systemctl enable ufw.service || true
+fi
+
+echo "[ALLBASE Hook 0110] Konfigurasi jaringan dan UFW selesai."

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Asisten Berkas Windows ALLBASE OS
+Name[id]=Asisten Berkas Windows ALLBASE OS
+Comment=Menyarankan alternatif aplikasi ringan untuk berkas Windows
+Comment[id]=Menyarankan alternatif aplikasi ringan untuk berkas Windows
+Exec=/usr/bin/allbase-exe-helper %f
+Icon=application-x-ms-dos-executable
+Terminal=false
+NoDisplay=true
+Categories=Utility;System;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;
+StartupNotify=true

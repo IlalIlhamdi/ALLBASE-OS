@@ -1,0 +1,21 @@
+[package]
+name = "allbase-monitor"
+description = "Pemantau Sistem ALLBASE OS (Ctrl+Shift+Esc) — daftar aplikasi ramah .desktop & grafik performa 60 detik berbasis Rust & Slint 1.19"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+allbase-core = { path = "../allbase-core" }
+slint = { version = "1.19.1", default-features = false, features = ["std", "backend-default", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-18"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk"] }
+tokio = { version = "1.55.0", default-features = false, features = ["rt-multi-thread", "sync", "time", "fs", "process"] }
+
+[build-dependencies]
+slint-build = "1.19.1"

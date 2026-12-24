@@ -1,0 +1,27 @@
+[package]
+name = "allbase-control"
+description = "ALLBASE OS Control Center bergaya iOS berbasis Rust & Slint 1.19 (Wi-Fi, Bluetooth, Suara, Kecerahan, Mode Adaptif)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+slint = { version = "1.19.1", default-features = false, features = ["std", "backend-default", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-18"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
+thiserror = "2.0.24"
+tokio = { version = "1.55.0", default-features = false, features = ["rt-multi-thread", "sync", "time", "fs", "process", "net", "io-util"] }
+zbus = { version = "6.8.0", default-features = false, features = ["tokio", "proxy"] }
+
+[dev-dependencies]
+allbase-core = { path = "../allbase-core" }
+
+[build-dependencies]
+slint-build = "1.19.1"

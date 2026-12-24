@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="nightBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="52%" stop-color="#111c36"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <radialGradient id="nightAzure" cx="24%" cy="26%" r="50%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nightViolet" cx="78%" cy="74%" r="50%">
+      <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nightCyan" cx="78%" cy="22%" r="34%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="waveDark" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e3a8a" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#312e81" stop-opacity="0.24"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#nightBase)"/>
+  <rect width="1920" height="1080" fill="url(#nightAzure)"/>
+  <rect width="1920" height="1080" fill="url(#nightViolet)"/>
+  <rect width="1920" height="1080" fill="url(#nightCyan)"/>
+  <path d="M0 780 C 420 620, 880 910, 1340 720 C 1620 600, 1790 660, 1920 620 L 1920 1080 L 0 1080 Z" fill="url(#waveDark)"/>
+  <path d="M0 910 C 560 800, 1100 1000, 1920 840 L 1920 1080 L 0 1080 Z" fill="#0f172a" fill-opacity="0.42"/>
+</svg>

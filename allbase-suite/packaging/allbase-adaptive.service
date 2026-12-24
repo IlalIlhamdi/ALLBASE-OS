@@ -1,0 +1,17 @@
+[Unit]
+Description=ALLBASE OS Adaptive Visual & Memory Daemon
+Documentation=https://allbase-os.org
+PartOf=graphical-session.target
+After=graphical-session.target dbus.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/allbase-adaptive --interval-secs 3
+Restart=on-failure
+RestartSec=3
+MemoryMax=16M
+CPUQuota=5%
+NoNewPrivileges=true
+
+[Install]
+WantedBy=graphical-session.target

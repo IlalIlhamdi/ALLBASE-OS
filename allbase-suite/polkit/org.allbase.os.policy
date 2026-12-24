@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>ALLBASE OS</vendor>
+  <vendor_url>https://allbase-os.org</vendor_url>
+
+  <action id="org.allbase.os.package-install">
+    <description>Install verified application package</description>
+    <description xml:lang="id">Pasang aplikasi resmi</description>
+    <message>Enter your computer password to install this application.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk memasang aplikasi ini.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/allbase/allbase-pkg-helper</annotate>
+  </action>
+
+  <action id="org.allbase.os.package-remove">
+    <description>Remove verified non-core application package</description>
+    <description xml:lang="id">Hapus aplikasi</description>
+    <message>Enter your computer password to remove this application.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk menghapus aplikasi ini.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/allbase/allbase-pkg-helper</annotate>
+  </action>
+
+  <action id="org.allbase.os.system-update">
+    <description>Refresh official catalog and apply system updates</description>
+    <description xml:lang="id">Perbarui sistem dan keamanan</description>
+    <message>Enter your computer password to check and install system updates.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk memperbarui sistem dan keamanan.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/allbase/allbase-pkg-helper</annotate>
+  </action>
+
+  <action id="org.allbase.os.firewall-toggle">
+    <description>Enable or disable network firewall protection</description>
+    <description xml:lang="id">Atur perlindungan jaringan</description>
+    <message>Enter your computer password to change network protection settings.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk mengubah pengaturan perlindungan jaringan.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/allbase/allbase-pkg-helper</annotate>
+  </action>
+
+  <action id="org.allbase.os.performance-mode">
+    <description>Configure system memory optimization and performance profile</description>
+    <description xml:lang="id">Ubah profil kinerja komputer</description>
+    <message>Enter your computer password to adjust your computer performance profile.</message>
+    <message xml:lang="id">Masukkan kata sandi komputer Anda untuk menyesuaikan profil kinerja komputer.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/allbase/allbase-pkg-helper</annotate>
+  </action>
+</policyconfig>

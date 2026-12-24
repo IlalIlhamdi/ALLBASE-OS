@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+
+# Hook 0130: Menetapkan locale default id_ID.UTF-8 (fallback en_US.UTF-8),
+# zona waktu default Asia/Jakarta, serta izin eksekusi helper & skel ALLBASE OS.
+
+echo "[ALLBASE Hook 0130] Menyiapkan locale id_ID.UTF-8 dan timezone Asia/Jakarta..."
+
+if [ -f /etc/locale.gen ]; then
+    sed -i 's/^#[[:space:]]*id_ID\.UTF-8 UTF-8/id_ID.UTF-8 UTF-8/' /etc/locale.gen
+    sed -i 's/^#[[:space:]]*en_US\.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+
+    if ! grep -q '^id_ID\.UTF-8 UTF-8' /etc/locale.gen; then
+        echo 'id_ID.UTF-8 UTF-8' >> /etc/locale.gen
+    fi
+    if ! grep -q '^en_US\.UTF-8 UTF-8' /etc/locale.gen; then
+        echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+    fi
+fi
+
+if command -v locale-gen >/dev/null 2>&1; then
+    locale-gen
+fi
+
+cat <<'EOF' > /etc/default/locale
+LANG=id_ID.UTF-8
+LANGUAGE=id_ID:id:en_US:en
+EOF
+chmod 0644 /etc/default/locale
+
+echo "Asia/Jakarta" > /etc/timezone
+chmod 0644 /etc/timezone
+if [ -f /usr/share/zoneinfo/Asia/Jakarta ]; then
+    ln -sf /usr/share/zoneinfo/Asia/Jakarta /etc/localtime
+fi
+
+# Pastikan helper ALLBASE OS memiliki izin eksekusi yang tepat di dalam image
+if [ -d /usr/local/bin ]; then
+    find /usr/local/bin -maxdepth 1 -type f -name 'allbase-*' -exec chmod 0755 {} +
+fi
+
+# Pastikan Calamares memakai tema branding `allbase`
+if [ -f /etc/calamares/settings.conf ]; then
+    if grep -qE '^[[:space:]]*branding:' /etc/calamares/settings.conf; then
+        sed -i 's/^[[:space:]]*branding:.*/branding: allbase/' /etc/calamares/settings.conf
+    fi
+fi
+
+echo "[ALLBASE Hook 0130] Locale, timezone, dan izin utilitas selesai."

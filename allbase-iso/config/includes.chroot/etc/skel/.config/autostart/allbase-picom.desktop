@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Efek Visual Adaptif ALLBASE OS
+Comment=Menyesuaikan tampilan jendela sesuai kapasitas memori perangkat Anda
+Exec=/usr/local/bin/allbase-picom-toggle auto
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

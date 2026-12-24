@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+
+# Konfigurasi live-build resmi ALLBASE Lite Alpha 0 (Debian 13.8 Trixie, amd64).
+# Menggunakan Calamares pada sesi live (`--debian-installer false`) dengan dukungan boot hybrid BIOS + UEFI.
+
+lb config noauto \
+    --distribution trixie \
+    --architectures amd64 \
+    --linux-flavours amd64 \
+    --archive-areas "main contrib non-free-firmware" \
+    --binary-images iso-hybrid \
+    --bootloaders "syslinux,grub-efi" \
+    --debian-installer false \
+    --apt-recommends true \
+    --security true \
+    --updates true \
+    --image-name "allbase-lite-alpha0-amd64" \
+    --iso-application "ALLBASE OS Lite Alpha 0" \
+    --iso-publisher "ALLBASE OS Project" \
+    --iso-volume "ALLBASE_LITE_A0" \
+    --bootappend-live "boot=live components locales=id_ID.UTF-8 timezone=Asia/Jakarta console=ttyS0,115200n8 console=tty0 quiet splash" \
+    "${@}"

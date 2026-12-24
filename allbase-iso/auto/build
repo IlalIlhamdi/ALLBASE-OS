@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+
+# Membungkus `lb build` agar artefak ISO selalu disimpan ke output/ dengan nama resmi + SHA256.
+mkdir -p output
+
+lb build noauto "${@}" 2>&1 | tee output/build.log
+
+ISO_TARGET="output/allbase-lite-alpha0-amd64.iso"
+SHA_TARGET="output/allbase-lite-alpha0-amd64.iso.sha256"
+
+if [ -f "allbase-lite-alpha0-amd64.hybrid.iso" ]; then
+    mv -f "allbase-lite-alpha0-amd64.hybrid.iso" "$ISO_TARGET"
+elif [ -f "live-image-amd64.hybrid.iso" ]; then
+    mv -f "live-image-amd64.hybrid.iso" "$ISO_TARGET"
+elif [ -f "binary.hybrid.iso" ]; then
+    mv -f "binary.hybrid.iso" "$ISO_TARGET"
+else
+    echo "GALAT: Berkas ISO hasil live-build tidak ditemukan di direktori build." >&2
+    exit 1
+fi
+
+(
+    cd output
+    sha256sum "allbase-lite-alpha0-amd64.iso" > "allbase-lite-alpha0-amd64.iso.sha256"
+    sha256sum -c "allbase-lite-alpha0-amd64.iso.sha256"
+)
+
+echo "SELESAI: $ISO_TARGET dan $SHA_TARGET berhasil dibuat."

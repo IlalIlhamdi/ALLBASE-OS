@@ -1,0 +1,19 @@
+# Pastikan seluruh skrip Linux, hook live-build, dan berkas konfigurasi selalu memakai LF.
+* text=auto
+*.sh text eol=lf
+*.chroot text eol=lf
+*.binary text eol=lf
+*.conf text eol=lf
+*.xml text eol=lf
+*.json text eol=lf
+*.svg text eol=lf
+*.qml text eol=lf
+*.desc text eol=lf
+*.desktop text eol=lf
+*.rc text eol=lf
+*.scm text eol=lf
+Makefile text eol=lf
+auto/* text eol=lf
+config/includes.chroot/usr/local/bin/* text eol=lf
+*.docx binary
+*.xlsx binary

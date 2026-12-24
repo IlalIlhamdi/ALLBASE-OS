@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Pemasang Aplikasi ALLBASE OS
+Name[id]=Pemasang Aplikasi ALLBASE OS
+Comment=Pasang berkas aplikasi dengan satu klik secara aman
+Comment[id]=Pasang berkas aplikasi dengan satu klik secara aman
+Exec=/usr/bin/allbase-installer %f
+Icon=system-software-install
+Terminal=false
+Categories=System;Settings;PackageManager;
+MimeType=application/vnd.debian.binary-package;application/x-iso9660-appimage;application/vnd.appimage;
+StartupNotify=true

@@ -1,0 +1,400 @@
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import {
+    ThemeState,
+    AllbaseCard,
+    AllbaseButton,
+    AllbaseToggle,
+    AllbaseProgressBar,
+    AllbaseBanner,
+} from "theme.slint";
+
+export { ThemeState }
+
+export struct InstalledRowData {
+    id: string,
+    name: string,
+    subtitle: string,
+    kind-badge: string,
+    protected-core: bool,
+}
+
+component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked <=> tab-touch.clicked;
+
+    height: 36px;
+    border-radius: ThemeState.radius-md;
+    background: active
+        ? ThemeState.accent
+        : (tab-touch.has-hover ? ThemeState.surface-subtle : transparent);
+
+    tab-touch := TouchArea {
+        mouse-cursor: pointer;
+    }
+
+    Text {
+        text: label;
+        color: active ? ThemeState.text-on-accent : ThemeState.text-primary;
+        font-family: ThemeState.font-family;
+        font-size: 13px;
+        font-weight: active ? 700 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component InstallerWindow inherits Window {
+    title: "Pemasang Aplikasi ALLBASE OS";
+    default-font-family: ThemeState.font-family;
+    min-width: 760px;
+    min-height: 540px;
+    preferred-width: 840px;
+    preferred-height: 600px;
+    background: ThemeState.background;
+
+    // 0 = Mode Wizard Berkas, 1 = Tab Aplikasi Terpasang
+    in-out property <int> active-tab: 0;
+    // 0 = Info & Konfirmasi, 1 = Memasang, 2 = Selesai
+    in-out property <int> wizard-step: 0;
+    in-out property <bool> has-package-loaded: false;
+    in-out property <bool> demo-mode: false;
+
+    // Info berkas aplikasi pada Wizard
+    in-out property <string> pkg-name: "Belum ada berkas dipilih";
+    in-out property <string> pkg-version: "-";
+    in-out property <string> pkg-size: "-";
+    in-out property <string> pkg-kind-label: "Paket Aplikasi";
+    in-out property <string> pkg-description: "Klik dua kali berkas pemasang aplikasi atau aplikasi portabel untuk memasangnya di sini dengan satu klik.";
+    in-out property <bool> pkg-source-trusted: true;
+
+    // Progres pemasangan
+    in-out property <float> install-progress: 0.0;
+    in-out property <string> install-status: "Menyiapkan pemasangan aplikasi...";
+    in-out property <bool> show-details: false;
+    in-out property <string> detail-log: "";
+    in-out property <bool> is-busy: false;
+
+    // Pesan galat / info
+    in-out property <bool> has-error: false;
+    in-out property <string> error-title: "";
+    in-out property <string> error-description: "";
+    in-out property <string> error-suggestion: "";
+    in-out property <string> status-notice: "";
+
+    // Tab Aplikasi Terpasang
+    in-out property <string> search-query: "";
+    in-out property <[InstalledRowData]> installed-rows: [];
+
+    callback start-package-install();
+    callback open-installed-app();
+    callback close-wizard();
+    callback search-changed(string);
+    callback remove-app(string);
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+
+        // Header & Tab switcher
+        HorizontalLayout {
+            alignment: space-between;
+            spacing: 12px;
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: ThemeState.radius-md;
+                    background: ThemeState.accent;
+
+                    Text {
+                        text: "P";
+                        color: ThemeState.text-on-accent;
+                        font-size: 18px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: "Pemasang Aplikasi ALLBASE OS";
+                        color: ThemeState.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: demo-mode
+                            ? "Mode Simulasi — Pratinjau wizard pemasangan & daftar aplikasi"
+                            : "Pasang dan kelola aplikasi dengan aman tanpa kerumitan";
+                        color: ThemeState.text-secondary;
+                        font-size: 12px;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                TabButton { label: "Pasang Berkas"; width: 132px; active: active-tab == 0; clicked => { active-tab = 0; } }
+                TabButton { label: "Aplikasi Terpasang"; width: 158px; active: active-tab == 1; clicked => { active-tab = 1; } }
+            }
+        }
+
+        if status-notice != "": AllbaseBanner {
+            tone: "info";
+            title: "Informasi";
+            description: status-notice;
+            show-action: false;
+        }
+
+        if has-error: AllbaseBanner {
+            tone: "danger";
+            title: error-title;
+            description: error-description;
+            suggestion: error-suggestion;
+            show-action: false;
+        }
+
+        // =====================================================================
+        // TAB 0: MODE WIZARD PEMASANGAN BERKAS
+        // =====================================================================
+        if active-tab == 0: VerticalLayout {
+            spacing: 14px;
+            vertical-stretch: 1;
+
+            // Langkah 1: Info Aplikasi + Peringatan Keamanan Ringan
+            if wizard-step == 0: VerticalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                AllbaseCard {
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+
+                        HorizontalLayout {
+                            spacing: 14px;
+                            alignment: start;
+
+                            Rectangle {
+                                width: 54px;
+                                height: 54px;
+                                border-radius: ThemeState.radius-md;
+                                background: ThemeState.accent-soft;
+
+                                Text {
+                                    text: "AP";
+                                    color: ThemeState.accent;
+                                    font-size: 18px;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+
+                                Text { text: pkg-name; color: ThemeState.text-primary; font-size: 18px; font-weight: 700; }
+                                Text {
+                                    text: "\{pkg-kind-label} • Versi \{pkg-version} • Ukuran \{pkg-size}";
+                                    color: ThemeState.text-secondary;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: pkg-description;
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                if has-package-loaded && !pkg-source-trusted: AllbaseBanner {
+                    tone: "warning";
+                    title: "Periksa Sumber Aplikasi";
+                    description: "Berkas ini berasal dari luar katalog resmi ALLBASE OS.";
+                    suggestion: "Lanjutkan pemasangan hanya jika Anda mengunduh berkas ini langsung dari situs resmi pembuat aplikasinya.";
+                    show-action: false;
+                }
+
+                Rectangle { vertical-stretch: 1; background: transparent; }
+
+                HorizontalLayout {
+                    alignment: space-between;
+
+                    AllbaseButton { label: "Tutup"; variant: "secondary"; width: 118px; clicked => { close-wizard(); } }
+                    AllbaseButton {
+                        label: "Pasang Aplikasi";
+                        variant: "primary";
+                        width: 174px;
+                        enabled: has-package-loaded && !is-busy;
+                        clicked => { start-package-install(); }
+                    }
+                }
+            }
+
+            // Langkah 2: Progres Pemasangan Ramah
+            if wizard-step == 1: VerticalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                AllbaseCard {
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 12px;
+
+                        Text { text: "Memasang \{pkg-name}..."; color: ThemeState.text-primary; font-size: 16px; font-weight: 700; }
+                        AllbaseProgressBar { progress: install-progress; }
+                        Text { text: install-status; color: ThemeState.text-secondary; font-size: 13px; wrap: word-wrap; }
+                    }
+                }
+
+                AllbaseCard {
+                    vertical-stretch: show-details ? 1 : 0;
+
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 8px;
+
+                        AllbaseToggle { checked <=> show-details; label: "Lihat Detail Teknis"; }
+
+                        if show-details: Rectangle {
+                            border-radius: ThemeState.radius-sm;
+                            background: ThemeState.surface-subtle;
+                            vertical-stretch: 1;
+                            min-height: 110px;
+
+                            ScrollView {
+                                VerticalLayout {
+                                    padding: 10px;
+                                    Text { text: detail-log; color: ThemeState.text-secondary; font-size: 11px; wrap: word-wrap; }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if !show-details: Rectangle { vertical-stretch: 1; background: transparent; }
+            }
+
+            // Langkah 3: Selesai + Buka Aplikasi
+            if wizard-step == 2: VerticalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+
+                AllbaseCard {
+                    VerticalLayout {
+                        padding: 22px;
+                        spacing: 10px;
+
+                        Text { text: "Pemasangan Selesai"; color: ThemeState.success; font-size: 18px; font-weight: 700; }
+                        Text {
+                            text: "Aplikasi \{pkg-name} berhasil dipasang dan sudah tersedia di menu Aplikasi Anda.";
+                            color: ThemeState.text-primary;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                Rectangle { vertical-stretch: 1; background: transparent; }
+
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 10px;
+
+                    AllbaseButton { label: "Tutup"; variant: "secondary"; width: 118px; clicked => { close-wizard(); } }
+                    AllbaseButton { label: "Buka Aplikasi"; variant: "primary"; width: 164px; clicked => { open-installed-app(); } }
+                }
+            }
+        }
+
+        // =====================================================================
+        // TAB 1: APLIKASI TERPASANG + PENCARIAN + HAPUS 1-KLIK
+        // =====================================================================
+        if active-tab == 1: VerticalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+
+            LineEdit {
+                placeholder-text: "Cari nama aplikasi yang terpasang...";
+                text <=> search-query;
+                edited(q) => {
+                    search-changed(q);
+                }
+            }
+
+            AllbaseCard {
+                vertical-stretch: 1;
+
+                ScrollView {
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+
+                        if installed-rows.length == 0: Text {
+                            text: "Tidak ditemukan aplikasi yang cocok dengan pencarian Anda.";
+                            color: ThemeState.text-secondary;
+                            font-size: 12px;
+                        }
+
+                        for app in installed-rows: Rectangle {
+                            height: 54px;
+                            border-radius: ThemeState.radius-sm;
+                            background: ThemeState.surface-subtle;
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                spacing: 10px;
+                                alignment: space-between;
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        Text { text: app.name; color: ThemeState.text-primary; font-size: 13px; font-weight: 700; }
+                                        Text { text: app.kind-badge; color: ThemeState.accent; font-size: 11px; font-weight: 600; vertical-alignment: center; }
+                                    }
+
+                                    Text { text: app.subtitle; color: ThemeState.text-secondary; font-size: 11px; overflow: elide; }
+                                }
+
+                                if app.protected-core: Text {
+                                    text: "Dilindungi Sistem";
+                                    color: ThemeState.text-secondary;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
+
+                                if !app.protected-core: AllbaseButton {
+                                    label: "Hapus";
+                                    variant: "danger";
+                                    width: 86px;
+                                    height: 30px;
+                                    enabled: !is-busy;
+                                    clicked => { remove-app(app.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

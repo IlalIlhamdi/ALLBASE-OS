@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+
+# Pengunci Layar ALLBASE OS (Super+L):
+# Prioritaskan `xfce4-screensaver-command -l`, fallback ke `dm-tool lock`.
+
+if command -v xfce4-screensaver-command >/dev/null 2>&1; then
+    if xfce4-screensaver-command -l; then
+        exit 0
+    fi
+fi
+
+if command -v dm-tool >/dev/null 2>&1; then
+    exec dm-tool lock
+fi

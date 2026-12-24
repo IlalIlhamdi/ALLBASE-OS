@@ -1,0 +1,49 @@
+# Profil UMKM & Kasir — Printer Struk/Kantor & Pintasan Kasir Web
+id = "umkm"
+nama = "UMKM & Kasir Toko"
+deskripsi = "Dukungan siap pakai untuk printer Epson, Canon, dan printer struk termal umum, ditambah pintasan layar penuh kasir web untuk usaha harian."
+ikon = "UM"
+estimasi_mb = 140
+
+packages = [
+    "cups",
+    "cups-bsd",
+    "printer-driver-escpr",
+    "printer-driver-gutenprint",
+    "printer-driver-splix",
+    "system-config-printer",
+    "libreoffice-calc",
+]
+
+[[post_install_actions]]
+type = "enable_service"
+service = "cups"
+
+[[post_install_actions]]
+type = "create_web_app"
+nama = "Kasir Web UMKM"
+url = "https://kasir.allbase-os.org"
+ikon = "KS"
+kiosk_mode = true
+
+[[post_install_actions]]
+type = "create_web_app"
+nama = "Pembukuan Toko"
+url = "https://sheets.google.com"
+ikon = "PB"
+kiosk_mode = false
+
+[[webapps]]
+nama = "Kasir Web UMKM"
+url = "https://kasir.allbase-os.org"
+ikon = "KS"
+
+[[webapps]]
+nama = "Pembukuan Toko"
+url = "https://sheets.google.com"
+ikon = "PB"
+
+[[webapps]]
+nama = "WhatsApp Bisnis Web"
+url = "https://web.whatsapp.com"
+ikon = "WB"

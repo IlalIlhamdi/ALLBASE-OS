@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pemantau Sistem ALLBASE OS
+Name[id]=Pemantau Sistem ALLBASE OS
+Comment=Pantau aplikasi yang berjalan dan kinerja komputer Anda
+Comment[id]=Pantau aplikasi yang berjalan dan kinerja komputer Anda
+Exec=/usr/bin/allbase-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;X-XFCE;
+StartupNotify=true

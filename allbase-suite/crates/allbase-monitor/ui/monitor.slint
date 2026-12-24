@@ -1,0 +1,408 @@
+import { ScrollView } from "std-widgets.slint";
+import {
+    ThemeState,
+    AllbaseCard,
+    AllbaseButton,
+    AllbaseBanner,
+} from "theme.slint";
+
+export { ThemeState }
+
+export struct AppRowItem {
+    name: string,
+    badge: string,
+    process-count-label: string,
+    cpu-label: string,
+    memory-label: string,
+}
+
+component TabChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked <=> chip-touch.clicked;
+
+    height: 36px;
+    border-radius: ThemeState.radius-md;
+    background: active
+        ? ThemeState.accent
+        : (chip-touch.has-hover ? ThemeState.surface-subtle : transparent);
+
+    chip-touch := TouchArea {
+        mouse-cursor: pointer;
+    }
+
+    Text {
+        text: label;
+        color: active ? ThemeState.text-on-accent : ThemeState.text-primary;
+        font-family: ThemeState.font-family;
+        font-size: 13px;
+        font-weight: active ? 700 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// Grafik riwayat 60 detik super ringan (tanpa animasi boros pada Mode Performa)
+component SparklineCard inherits AllbaseCard {
+    in property <string> title;
+    in property <string> headline;
+    in property <string> detail;
+    in property <color> bar-color: ThemeState.accent;
+    in property <[float]> samples: [];
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            alignment: space-between;
+            Text { text: title; color: ThemeState.text-primary; font-size: 13px; font-weight: 700; }
+            Text { text: headline; color: bar-color; font-size: 15px; font-weight: 700; }
+        }
+
+        Rectangle {
+            height: 76px;
+            border-radius: ThemeState.radius-sm;
+            background: ThemeState.surface-subtle;
+            border-width: 1px;
+            border-color: ThemeState.hairline-border;
+            clip: true;
+
+            HorizontalLayout {
+                padding: 4px;
+                spacing: 2px;
+
+                for val in samples: Rectangle {
+                    horizontal-stretch: 1;
+                    background: transparent;
+
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width;
+                        height: parent.height * Math.max(0.04, Math.min(1.0, val));
+                        y: parent.height - self.height;
+                        border-radius: 2px;
+                        background: bar-color;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: space-between;
+            Text { text: detail; color: ThemeState.text-secondary; font-size: 11px; }
+            Text { text: "Riwayat 60 detik"; color: ThemeState.text-secondary; font-size: 10px; }
+        }
+    }
+}
+
+export component MonitorWindow inherits Window {
+    title: "Pemantau Sistem ALLBASE OS";
+    default-font-family: ThemeState.font-family;
+    min-width: 760px;
+    min-height: 540px;
+    preferred-width: 860px;
+    preferred-height: 600px;
+    background: ThemeState.background;
+
+    // 0 = Aplikasi Berjalan, 1 = Performa
+    in-out property <int> active-tab: 0;
+    in-out property <bool> demo-mode: false;
+    // 0 = Nama, 1 = CPU, 2 = Memori
+    in-out property <int> sort-column: 2;
+    in-out property <bool> sort-descending: true;
+
+    // Tab 0: Aplikasi Berjalan
+    in-out property <[AppRowItem]> app-rows: [];
+    in-out property <string> status-notice: "";
+
+    // Konfirmasi SIGKILL hanya bila aplikasi masih macet setelah permintaan tutup halus
+    in-out property <bool> show-force-kill-confirm: false;
+    in-out property <string> stuck-app-name: "";
+
+    // Tab 1: Performa (60 detik)
+    in-out property <string> cpu-headline: "0%";
+    in-out property <string> cpu-detail: "Beban prosesor saat ini";
+    in-out property <[float]> cpu-history: [];
+
+    in-out property <string> ram-headline: "0%";
+    in-out property <string> ram-detail: "Memeriksa memori...";
+    in-out property <[float]> ram-history: [];
+
+    in-out property <string> swap-headline: "0%";
+    in-out property <string> swap-detail: "Memori pintar aktif";
+    in-out property <[float]> swap-history: [];
+
+    in-out property <string> disk-headline: "0%";
+    in-out property <string> disk-detail: "Memeriksa penyimpanan...";
+    in-out property <[float]> disk-history: [];
+
+    callback change-sort(int);
+    callback request-close-app(string);
+    callback confirm-hard-kill();
+    callback cancel-hard-kill();
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 12px;
+
+        // Header & Tab switcher
+        HorizontalLayout {
+            alignment: space-between;
+            spacing: 12px;
+
+            VerticalLayout {
+                alignment: center;
+                Text { text: "Pemantau Sistem"; color: ThemeState.text-primary; font-size: 18px; font-weight: 700; }
+                Text {
+                    text: demo-mode
+                        ? "Mode Simulasi — Pemantauan aplikasi & performa 60 detik"
+                        : "Pantau aplikasi yang berjalan dan kesehatan kinerja komputer Anda";
+                    color: ThemeState.text-secondary;
+                    font-size: 12px;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                TabChip { label: "Aplikasi Berjalan"; width: 148px; active: active-tab == 0; clicked => { active-tab = 0; } }
+                TabChip { label: "Performa"; width: 112px; active: active-tab == 1; clicked => { active-tab = 1; } }
+            }
+        }
+
+        if status-notice != "": AllbaseBanner {
+            tone: "info";
+            title: "Status";
+            description: status-notice;
+            show-action: false;
+        }
+
+        if show-force-kill-confirm: AllbaseCard {
+            highlighted: true;
+
+            HorizontalLayout {
+                padding: 14px;
+                spacing: 12px;
+                alignment: space-between;
+
+                VerticalLayout {
+                    spacing: 3px;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: "Aplikasi '\{stuck-app-name}' Belum Merespons";
+                        color: ThemeState.danger;
+                        font-size: 13px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "Permintaan tutup halus sudah dikirim tetapi aplikasi masih macet. Hentikan paksa sekarang? Pekerjaan yang belum disimpan dapat hilang.";
+                        color: ThemeState.text-primary;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    AllbaseButton { label: "Batal"; variant: "secondary"; width: 84px; height: 34px; clicked => { cancel-hard-kill(); } }
+                    AllbaseButton { label: "Hentikan Paksa"; variant: "danger"; width: 132px; height: 34px; clicked => { confirm-hard-kill(); } }
+                }
+            }
+        }
+
+        // =====================================================================
+        // TAB 0: APLIKASI BERJALAN
+        // =====================================================================
+        if active-tab == 0: AllbaseCard {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+
+                // Header kolom sortir
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 10px;
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 28px;
+                        background: transparent;
+                        TouchArea { mouse-cursor: pointer; clicked => { change-sort(0); } }
+                        Text {
+                            text: sort-column == 0 ? (sort-descending ? "Aplikasi ↓" : "Aplikasi ↑") : "Aplikasi";
+                            color: sort-column == 0 ? ThemeState.accent : ThemeState.text-secondary;
+                            font-size: 12px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 82px;
+                        height: 28px;
+                        background: transparent;
+                        TouchArea { mouse-cursor: pointer; clicked => { change-sort(1); } }
+                        Text {
+                            text: sort-column == 1 ? (sort-descending ? "CPU ↓" : "CPU ↑") : "CPU";
+                            color: sort-column == 1 ? ThemeState.accent : ThemeState.text-secondary;
+                            font-size: 12px;
+                            font-weight: 700;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100px;
+                        height: 28px;
+                        background: transparent;
+                        TouchArea { mouse-cursor: pointer; clicked => { change-sort(2); } }
+                        Text {
+                            text: sort-column == 2 ? (sort-descending ? "Memori ↓" : "Memori ↑") : "Memori";
+                            color: sort-column == 2 ? ThemeState.accent : ThemeState.text-secondary;
+                            font-size: 12px;
+                            font-weight: 700;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle { width: 112px; background: transparent; }
+                }
+
+                ScrollView {
+                    vertical-stretch: 1;
+
+                    VerticalLayout {
+                        spacing: 6px;
+                        padding-right: 4px;
+
+                        for row in app-rows: Rectangle {
+                            height: 48px;
+                            border-radius: ThemeState.radius-sm;
+                            background: ThemeState.surface-subtle;
+
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 10px;
+
+                                Rectangle {
+                                    width: 32px;
+                                    height: 32px;
+                                    y: 8px;
+                                    border-radius: 9px;
+                                    background: ThemeState.accent-soft;
+
+                                    Text {
+                                        text: row.badge;
+                                        color: ThemeState.accent;
+                                        font-size: 12px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    Text { text: row.name; color: ThemeState.text-primary; font-size: 13px; font-weight: 600; overflow: elide; }
+                                    Text { text: row.process-count-label; color: ThemeState.text-secondary; font-size: 11px; }
+                                }
+
+                                Text {
+                                    width: 82px;
+                                    text: row.cpu-label;
+                                    color: ThemeState.text-primary;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    width: 100px;
+                                    text: row.memory-label;
+                                    color: ThemeState.text-primary;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                }
+
+                                AllbaseButton {
+                                    label: "Tutup Paksa";
+                                    variant: "danger";
+                                    width: 108px;
+                                    height: 30px;
+                                    y: 9px;
+                                    clicked => { request-close-app(row.name); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // =====================================================================
+        // TAB 1: PERFORMA (GRAFIK RIWAYAT 60 DETIK)
+        // =====================================================================
+        if active-tab == 1: VerticalLayout {
+            spacing: 12px;
+            vertical-stretch: 1;
+
+            HorizontalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                SparklineCard {
+                    horizontal-stretch: 1;
+                    title: "Prosesor (CPU)";
+                    headline: cpu-headline;
+                    detail: cpu-detail;
+                    bar-color: ThemeState.accent;
+                    samples: cpu-history;
+                }
+
+                SparklineCard {
+                    horizontal-stretch: 1;
+                    title: "Memori (RAM)";
+                    headline: ram-headline;
+                    detail: ram-detail;
+                    bar-color: ThemeState.success;
+                    samples: ram-history;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                SparklineCard {
+                    horizontal-stretch: 1;
+                    title: "Memori Pintar (Kompresi)";
+                    headline: swap-headline;
+                    detail: swap-detail;
+                    bar-color: ThemeState.warning;
+                    samples: swap-history;
+                }
+
+                SparklineCard {
+                    horizontal-stretch: 1;
+                    title: "Ruang Penyimpanan";
+                    headline: disk-headline;
+                    detail: disk-detail;
+                    bar-color: #6366f1;
+                    samples: disk-history;
+                }
+            }
+        }
+    }
+}

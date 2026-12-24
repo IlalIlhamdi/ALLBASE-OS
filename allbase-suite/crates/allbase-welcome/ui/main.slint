@@ -1,0 +1,540 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, AdaptiveCard, SquircleBadge, ActionButton } from "theme.slint";
+
+export { Theme }
+
+export struct CatalogCardItem {
+    name: string,
+    category: string,
+    summary: string,
+    badge-letter: string,
+    preinstalled: bool,
+}
+
+export component WelcomeWindow inherits Window {
+    title: "Selamat Datang di ALLBASE OS";
+    default-font-family: Theme.font-family;
+    min-width: 780px;
+    min-height: 560px;
+    preferred-width: 920px;
+    preferred-height: 620px;
+    background: Theme.canvas-bg;
+
+    // Data perangkat & tampilan adaptif
+    in-out property <string> ram-summary: "Memeriksa kapasitas memori...";
+    in-out property <string> cpu-summary: "Memeriksa prosesor...";
+    in-out property <string> recommendation-note: "Menyiapkan saran tampilan terbaik untuk komputer Anda.";
+    in-out property <string> active-mode-label: "Mode Performa";
+    in-out property <string> active-mode-description: "Menggunakan permukaan bersih tanpa efek buram agar aplikasi terbuka lebih cepat.";
+    // 0 = Otomatis, 1 = Mode Estetik, 2 = Mode Performa
+    in-out property <int> selected-mode-index: 0;
+    in-out property <bool> show-on-startup: true;
+
+    // Katalog aplikasi resmi
+    in-out property <[CatalogCardItem]> catalog-items: [];
+    // 0 = Bawaan Siap Pakai, 1 = Aplikasi Tambahan
+    in-out property <int> catalog-filter-index: 0;
+    in-out property <string> catalog-count-label: "Memuat katalog aplikasi resmi...";
+
+    // Umpan balik status & pesan galat ramah 3 bagian
+    in-out property <string> status-notice: "Komputer Anda siap digunakan.";
+    in-out property <bool> has-error: false;
+    in-out property <string> error-title: "";
+    in-out property <string> error-description: "";
+    in-out property <string> error-suggestion: "";
+
+    callback select-visual-mode(int);
+    callback toggle-startup-visibility(bool);
+    callback select-catalog-filter(int);
+    callback refresh-device-info();
+    callback dismiss-error();
+    callback finish-welcome();
+
+    // Latar gradien lembut hanya dirender saat Mode Estetik aktif agar hemat GPU pada Mode Performa
+    if Theme.aesthetic-mode: Rectangle {
+        x: -60px;
+        y: -80px;
+        width: 340px;
+        height: 340px;
+        border-radius: 170px;
+        background: #93c5fd44;
+    }
+
+    if Theme.aesthetic-mode: Rectangle {
+        x: parent.width - 260px;
+        y: parent.height - 240px;
+        width: 320px;
+        height: 320px;
+        border-radius: 160px;
+        background: #a5b4fc40;
+    }
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+
+        // Header utama
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: space-between;
+
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: start;
+
+                SquircleBadge {
+                    glyph: "A";
+                    badge-size: 46px;
+                    fill-color: Theme.accent;
+                }
+
+                VerticalLayout {
+                    spacing: 2px;
+                    alignment: center;
+
+                    Text {
+                        text: "Selamat Datang di ALLBASE OS";
+                        color: Theme.text-primary;
+                        font-size: 21px;
+                        font-weight: 700;
+                    }
+
+                    Text {
+                        text: "Edisi ALLBASE Lite v1.0 — Ringan, modern, dan mudah digunakan setiap hari";
+                        color: Theme.text-secondary;
+                        font-size: 13px;
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 32px;
+                border-radius: Theme.radius-md;
+                background: Theme.aesthetic-mode ? Theme.accent-soft : Theme.success-bg;
+                border-width: 1px;
+                border-color: Theme.surface-border;
+
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    alignment: center;
+
+                    Text {
+                        text: active-mode-label;
+                        color: Theme.aesthetic-mode ? Theme.accent : Theme.success-fg;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // Pesan galat ramah (hanya tampil bila terjadi kendala)
+        if has-error: Rectangle {
+            border-radius: Theme.radius-md;
+            background: Theme.danger-bg;
+            border-width: 1px;
+            border-color: #f6c2c2;
+
+            HorizontalLayout {
+                padding: 12px;
+                spacing: 12px;
+                alignment: space-between;
+
+                VerticalLayout {
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: error-title;
+                        color: Theme.danger-fg;
+                        font-size: 13px;
+                        font-weight: 700;
+                    }
+
+                    Text {
+                        text: error-description + " " + error-suggestion;
+                        color: Theme.text-primary;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+
+                ActionButton {
+                    label: "Tutup";
+                    width: 84px;
+                    clicked => {
+                        dismiss-error();
+                    }
+                }
+            }
+        }
+
+        // Konten utama 2 kolom seimbang
+        HorizontalLayout {
+            spacing: 16px;
+            vertical-stretch: 1;
+
+            // Kolom kiri: Ringkasan perangkat & pemilih mode tampilan adaptif
+            VerticalLayout {
+                spacing: 14px;
+                width: 340px;
+
+                AdaptiveCard {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            Text {
+                                text: "Kondisi Komputer Anda";
+                                color: Theme.text-primary;
+                                font-size: 15px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+
+                            ActionButton {
+                                label: "Periksa Ulang";
+                                width: 108px;
+                                height: 30px;
+                                clicked => {
+                                    refresh-device-info();
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            border-radius: Theme.radius-md;
+                            background: Theme.surface-subtle;
+                            border-width: 1px;
+                            border-color: Theme.surface-border;
+
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 6px;
+
+                                Text {
+                                    text: ram-summary;
+                                    color: Theme.text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    wrap: word-wrap;
+                                }
+
+                                Text {
+                                    text: cpu-summary;
+                                    color: Theme.text-secondary;
+                                    font-size: 12px;
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: recommendation-note;
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+
+                        Rectangle {
+                            height: 28px;
+                            border-radius: Theme.radius-sm;
+                            background: Theme.success-bg;
+
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+
+                                Text {
+                                    text: "Optimasi memori pintar siap menjaga kelancaran";
+                                    color: Theme.success-fg;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                AdaptiveCard {
+                    vertical-stretch: 1;
+
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Gaya Tampilan Adaptif";
+                            color: Theme.text-primary;
+                            font-size: 15px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: "Pilih tampilan yang paling nyaman untuk perangkat Anda:";
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+
+                            ActionButton {
+                                label: "Otomatis";
+                                selected: selected-mode-index == 0;
+                                horizontal-stretch: 1;
+                                clicked => {
+                                    select-visual-mode(0);
+                                }
+                            }
+
+                            ActionButton {
+                                label: "Estetik";
+                                selected: selected-mode-index == 1;
+                                horizontal-stretch: 1;
+                                clicked => {
+                                    select-visual-mode(1);
+                                }
+                            }
+
+                            ActionButton {
+                                label: "Performa";
+                                selected: selected-mode-index == 2;
+                                horizontal-stretch: 1;
+                                clicked => {
+                                    select-visual-mode(2);
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            border-radius: Theme.radius-md;
+                            background: Theme.surface-subtle;
+                            border-width: 1px;
+                            border-color: Theme.surface-border;
+                            vertical-stretch: 1;
+
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 4px;
+
+                                Text {
+                                    text: active-mode-label;
+                                    color: Theme.text-primary;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                }
+
+                                Text {
+                                    text: active-mode-description;
+                                    color: Theme.text-secondary;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Kolom kanan: Pratinjau katalog aplikasi resmi
+            AdaptiveCard {
+                horizontal-stretch: 1;
+
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        spacing: 8px;
+
+                        VerticalLayout {
+                            spacing: 2px;
+
+                            Text {
+                                text: "Katalog Aplikasi Resmi";
+                                color: Theme.text-primary;
+                                font-size: 15px;
+                                font-weight: 700;
+                            }
+
+                            Text {
+                                text: catalog-count-label;
+                                color: Theme.text-secondary;
+                                font-size: 12px;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 6px;
+
+                            ActionButton {
+                                label: "Bawaan";
+                                width: 90px;
+                                height: 32px;
+                                selected: catalog-filter-index == 0;
+                                clicked => {
+                                    select-catalog-filter(0);
+                                }
+                            }
+
+                            ActionButton {
+                                label: "Tambahan";
+                                width: 96px;
+                                height: 32px;
+                                selected: catalog-filter-index == 1;
+                                clicked => {
+                                    select-catalog-filter(1);
+                                }
+                            }
+                        }
+                    }
+
+                    ScrollView {
+                        vertical-stretch: 1;
+
+                        VerticalLayout {
+                            spacing: 8px;
+                            padding-right: 6px;
+
+                            for app in catalog-items: Rectangle {
+                                border-radius: Theme.radius-md;
+                                background: Theme.surface-subtle;
+                                border-width: 1px;
+                                border-color: Theme.surface-border;
+
+                                HorizontalLayout {
+                                    padding: 10px;
+                                    spacing: 12px;
+                                    alignment: start;
+
+                                    SquircleBadge {
+                                        glyph: app.badge-letter;
+                                        badge-size: 38px;
+                                        fill-color: app.preinstalled ? Theme.accent : #4f46e5;
+                                    }
+
+                                    VerticalLayout {
+                                        spacing: 3px;
+                                        horizontal-stretch: 1;
+
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            alignment: start;
+
+                                            Text {
+                                                text: app.name;
+                                                color: Theme.text-primary;
+                                                font-size: 13px;
+                                                font-weight: 700;
+                                                vertical-alignment: center;
+                                            }
+
+                                            Rectangle {
+                                                height: 20px;
+                                                border-radius: Theme.radius-sm;
+                                                background: app.preinstalled ? Theme.success-bg : Theme.warning-bg;
+
+                                                HorizontalLayout {
+                                                    padding-left: 8px;
+                                                    padding-right: 8px;
+
+                                                    Text {
+                                                        text: app.category;
+                                                        color: app.preinstalled ? Theme.success-fg : Theme.warning-fg;
+                                                        font-size: 10px;
+                                                        font-weight: 600;
+                                                        vertical-alignment: center;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            text: app.summary;
+                                            color: Theme.text-secondary;
+                                            font-size: 12px;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Footer bar
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: space-between;
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+
+                Rectangle {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 6px;
+                    background: show-on-startup ? Theme.accent : Theme.surface-card;
+                    border-width: 1.5px;
+                    border-color: show-on-startup ? Theme.accent : Theme.surface-border;
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            show-on-startup = !show-on-startup;
+                            toggle-startup-visibility(show-on-startup);
+                        }
+                    }
+
+                    if show-on-startup: Text {
+                        text: "✓";
+                        color: Theme.text-on-accent;
+                        font-size: 13px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Text {
+                    text: "Tampilkan panduan ini saat komputer dinyalakan";
+                    color: Theme.text-secondary;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: end;
+
+                Text {
+                    text: status-notice;
+                    color: Theme.text-secondary;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+
+                ActionButton {
+                    label: "Mulai Gunakan Komputer";
+                    primary: true;
+                    width: 190px;
+                    clicked => {
+                        finish-welcome();
+                    }
+                }
+            }
+        }
+    }
+}

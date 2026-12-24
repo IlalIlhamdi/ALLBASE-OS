@@ -1,0 +1,16 @@
+[package]
+name = "allbase-pkg-helper"
+description = "Least-privilege Polkit helper binary for validated package and system actions in ALLBASE OS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+allbase-core = { path = "../allbase-core" }
+tokio = { version = "1.55.0", default-features = false, features = ["rt", "macros", "process"] }

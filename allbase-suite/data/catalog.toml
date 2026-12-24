@@ -1,0 +1,104 @@
+# Katalog Aplikasi Resmi ALLBASE Lite v1.0
+# Seluruh nama paket mematuhi aturan penamaan Debian 13 (Trixie, amd64).
+
+schema_version = 1
+edition = "ALLBASE Lite v1.0"
+
+[[apps]]
+id = "firefox-esr"
+name = "Firefox"
+package_name = "firefox-esr"
+category = "Internet"
+summary = "Peramban web cepat dengan perlindungan iklan bawaan untuk menjelajah lebih nyaman."
+preinstalled = true
+removable = false
+
+[[apps]]
+id = "libreoffice-writer"
+name = "LibreOffice Writer"
+package_name = "libreoffice-writer"
+category = "Perkantoran"
+summary = "Pengolah dokumen lengkap untuk surat, laporan, dan berkas Word."
+preinstalled = true
+removable = true
+
+[[apps]]
+id = "libreoffice-calc"
+name = "LibreOffice Calc"
+package_name = "libreoffice-calc"
+category = "Perkantoran"
+summary = "Pengolah angka dan tabel yang kompatibel dengan lembar kerja Excel."
+preinstalled = true
+removable = true
+
+[[apps]]
+id = "libreoffice-impress"
+name = "LibreOffice Impress"
+package_name = "libreoffice-impress"
+category = "Perkantoran"
+summary = "Pembuat materi presentasi yang ringan dan kompatibel dengan PowerPoint."
+preinstalled = true
+removable = true
+
+[[apps]]
+id = "celluloid"
+name = "Celluloid"
+package_name = "celluloid"
+category = "Multimedia"
+summary = "Pemutar video dan musik modern yang ringan untuk berbagai format media."
+preinstalled = true
+removable = true
+
+[[apps]]
+id = "atril"
+name = "Atril"
+package_name = "atril"
+category = "Perkantoran"
+summary = "Pembaca dokumen PDF cepat dengan penggunaan memori yang hemat."
+preinstalled = true
+removable = true
+
+[[apps]]
+id = "timeshift"
+name = "Timeshift"
+package_name = "timeshift"
+category = "Keamanan"
+summary = "Pembuat titik pemulihan otomatis agar komputer mudah dikembalikan saat dibutuhkan."
+preinstalled = true
+removable = false
+
+[[apps]]
+id = "gimp"
+name = "GIMP"
+package_name = "gimp"
+category = "Kreativitas"
+summary = "Penyunting foto dan desain grafis lengkap untuk kebutuhan visual harian."
+preinstalled = false
+removable = true
+
+[[apps]]
+id = "inkscape"
+name = "Inkscape"
+package_name = "inkscape"
+category = "Kreativitas"
+summary = "Aplikasi desain vektor untuk logo, poster, dan ilustrasi."
+preinstalled = false
+removable = true
+
+[[apps]]
+id = "audacity"
+name = "Audacity"
+package_name = "audacity"
+category = "Multimedia"
+summary = "Perekam dan penyunting audio yang mudah digunakan untuk podcast atau musik."
+preinstalled = false
+removable = true
+
+[[apps]]
+id = "thunderbird"
+name = "Thunderbird"
+package_name = "thunderbird"
+category = "Internet"
+summary = "Aplikasi surel dan kalender terpadu untuk mengelola akun email Anda."
+preinstalled = false
+removable = true

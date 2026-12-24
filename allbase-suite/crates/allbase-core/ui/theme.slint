@@ -1,0 +1,241 @@
+// ALLBASE OS Shared UI Theme & Reusable Components (Slint Edition 1.19)
+// Estetika iOS modern: sudut 10-16px, token Light & Dark, accent #0A84FF,
+// serta efek kaca `backdrop-blur` kondisional khusus Mode Estetik dengan fallback solid ringan di Mode Performa.
+
+export global ThemeState {
+    in-out property <bool> dark-mode: false;
+    in-out property <bool> aesthetic-mode: false;
+
+    // Tipografi & geometri
+    out property <string> font-family: "Inter";
+    out property <length> radius-sm: 10px;
+    out property <length> radius-md: 12px;
+    out property <length> radius-lg: 16px;
+
+    // Efek kaca adaptif: hanya aktif pada Mode Estetik, 0px (nonaktif penuh) pada Mode Performa
+    out property <length> glass-blur: aesthetic-mode ? 14px : 0px;
+
+    // Token warna Light & Dark
+    out property <color> background: dark-mode ? #0f1420 : #f2f4f8;
+    out property <color> surface-card: dark-mode
+        ? (aesthetic-mode ? #1c2436c8 : #1a2130fa)
+        : (aesthetic-mode ? #ffffffc8 : #fffffffa);
+    out property <color> surface-subtle: dark-mode
+        ? (aesthetic-mode ? #242e45cc : #222b3e)
+        : (aesthetic-mode ? #eaf0facc : #eef2f8);
+    out property <color> hairline-border: dark-mode
+        ? (aesthetic-mode ? #ffffff24 : #2e3a52)
+        : (aesthetic-mode ? #ffffffd4 : #d8e0ec);
+
+    out property <color> text-primary: dark-mode ? #f1f5f9 : #111827;
+    out property <color> text-secondary: dark-mode ? #94a3b8 : #526077;
+    out property <color> text-on-accent: #ffffff;
+
+    // Accent iOS Blue (#0A84FF) & status semantik
+    out property <color> accent: #0a84ff;
+    out property <color> accent-hover: #0070e0;
+    out property <color> accent-soft: dark-mode ? #0a84ff2e : #e5f2ff;
+
+    out property <color> success: dark-mode ? #34d399 : #0d7a54;
+    out property <color> success-bg: dark-mode ? #064e3b66 : #e6f7ef;
+
+    out property <color> warning: dark-mode ? #fbbf24 : #a16207;
+    out property <color> warning-bg: dark-mode ? #78350f66 : #fef6e4;
+
+    out property <color> danger: dark-mode ? #f87171 : #b42318;
+    out property <color> danger-bg: dark-mode ? #7f1d1d66 : #fdecec;
+}
+
+export component AllbaseCard inherits Rectangle {
+    in property <bool> highlighted: false;
+
+    border-radius: ThemeState.radius-lg;
+    background: ThemeState.surface-card;
+    border-width: highlighted ? 1.5px : 1px;
+    border-color: highlighted ? ThemeState.accent : ThemeState.hairline-border;
+    backdrop-blur: ThemeState.glass-blur;
+    clip: true;
+
+    @children
+}
+
+export component AllbaseButton inherits Rectangle {
+    in property <string> label;
+    // "primary" | "secondary" | "ghost" | "danger"
+    in property <string> variant: "secondary";
+    in property <bool> enabled <=> btn-touch.enabled;
+    callback clicked <=> btn-touch.clicked;
+
+    height: 38px;
+    border-radius: ThemeState.radius-md;
+    opacity: btn-touch.enabled ? 1.0 : 0.48;
+    background: variant == "primary"
+        ? (btn-touch.has-hover && btn-touch.enabled ? ThemeState.accent-hover : ThemeState.accent)
+        : (variant == "danger"
+            ? (btn-touch.has-hover && btn-touch.enabled ? ThemeState.danger : ThemeState.danger-bg)
+            : (variant == "ghost"
+                ? (btn-touch.has-hover && btn-touch.enabled ? ThemeState.surface-subtle : transparent)
+                : (btn-touch.has-hover && btn-touch.enabled ? ThemeState.accent-soft : ThemeState.surface-subtle)));
+    border-width: variant == "primary" || variant == "ghost" ? 0px : 1px;
+    border-color: variant == "danger" ? ThemeState.danger : ThemeState.hairline-border;
+
+    btn-touch := TouchArea {
+        enabled: true;
+        mouse-cursor: btn-touch.enabled ? pointer : default;
+    }
+
+    Text {
+        text: label;
+        color: variant == "primary"
+            ? ThemeState.text-on-accent
+            : (variant == "danger"
+                ? (btn-touch.has-hover && btn-touch.enabled ? ThemeState.text-on-accent : ThemeState.danger)
+                : ThemeState.text-primary);
+        font-family: ThemeState.font-family;
+        font-size: 13px;
+        font-weight: variant == "primary" ? 600 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component AllbaseToggle inherits HorizontalLayout {
+    in-out property <bool> checked: false;
+    in property <string> label: "";
+    callback toggled(bool);
+
+    spacing: 10px;
+    alignment: start;
+
+    Rectangle {
+        width: 44px;
+        height: 24px;
+        border-radius: 12px;
+        background: checked ? ThemeState.accent : ThemeState.hairline-border;
+
+        animate background { duration: 150ms; easing: ease-out; }
+
+        Rectangle {
+            width: 20px;
+            height: 20px;
+            y: 2px;
+            x: checked ? 22px : 2px;
+            border-radius: 10px;
+            background: #ffffff;
+
+            animate x { duration: 150ms; easing: ease-out; }
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                checked = !checked;
+                toggled(checked);
+            }
+        }
+    }
+
+    if label != "": Text {
+        text: label;
+        color: ThemeState.text-primary;
+        font-family: ThemeState.font-family;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+}
+
+export component AllbaseProgressBar inherits Rectangle {
+    // Nilai 0.0 hingga 1.0
+    in property <float> progress: 0.0;
+
+    height: 10px;
+    border-radius: 5px;
+    background: ThemeState.surface-subtle;
+    border-width: 1px;
+    border-color: ThemeState.hairline-border;
+    clip: true;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        height: parent.height;
+        width: parent.width * Math.max(0.0, Math.min(1.0, progress));
+        border-radius: 5px;
+        background: ThemeState.accent;
+
+        animate width { duration: 180ms; easing: ease-out; }
+    }
+}
+
+export component AllbaseBanner inherits Rectangle {
+    // "info" | "success" | "warning" | "danger"
+    in property <string> tone: "info";
+    in property <string> title: "";
+    in property <string> description: "";
+    in property <string> suggestion: "";
+    in property <string> action-label: "";
+    in property <bool> show-action: false;
+    callback action-clicked();
+
+    border-radius: ThemeState.radius-md;
+    background: tone == "danger"
+        ? ThemeState.danger-bg
+        : (tone == "warning"
+            ? ThemeState.warning-bg
+            : (tone == "success" ? ThemeState.success-bg : ThemeState.accent-soft));
+    border-width: 1px;
+    border-color: tone == "danger"
+        ? ThemeState.danger
+        : (tone == "warning"
+            ? ThemeState.warning
+            : (tone == "success" ? ThemeState.success : ThemeState.accent));
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        alignment: space-between;
+
+        VerticalLayout {
+            spacing: 3px;
+            horizontal-stretch: 1;
+
+            if title != "": Text {
+                text: title;
+                color: tone == "danger"
+                    ? ThemeState.danger
+                    : (tone == "warning"
+                        ? ThemeState.warning
+                        : (tone == "success" ? ThemeState.success : ThemeState.accent));
+                font-family: ThemeState.font-family;
+                font-size: 13px;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+
+            if description != "": Text {
+                text: description;
+                color: ThemeState.text-primary;
+                font-family: ThemeState.font-family;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            if suggestion != "": Text {
+                text: suggestion;
+                color: ThemeState.text-secondary;
+                font-family: ThemeState.font-family;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+
+        if show-action && action-label != "": AllbaseButton {
+            label: action-label;
+            variant: tone == "danger" ? "danger" : "primary";
+            width: 112px;
+            clicked => {
+                action-clicked();
+            }
+        }
+    }
+}

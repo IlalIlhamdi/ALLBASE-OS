@@ -1,0 +1,182 @@
+import {
+    ThemeState,
+    AllbaseCard,
+    AllbaseButton,
+    AllbaseProgressBar,
+    AllbaseBanner,
+} from "theme.slint";
+
+export { ThemeState }
+
+export component ExeHelperWindow inherits Window {
+    title: "Berkas Aplikasi Windows";
+    default-font-family: ThemeState.font-family;
+    min-width: 560px;
+    min-height: 460px;
+    preferred-width: 620px;
+    preferred-height: 510px;
+    background: ThemeState.background;
+
+    in-out property <string> exe-file-name: "Aplikasi.exe";
+    in-out property <string> alternative-title: "LibreOffice Calc / Google Sheets";
+    in-out property <string> alternative-explanation: "";
+    in-out property <string> alternative-button-label: "Buka Alternatif Ini";
+    in-out property <bool> has-web-alternative: false;
+
+    in-out property <bool> show-wine-confirm: false;
+    in-out property <string> wine-estimate-note: "Membutuhkan unduhan sekitar 450 MB (disarankan ruang bebas minimal 900 MB).";
+    in-out property <bool> is-installing-wine: false;
+    in-out property <float> install-progress: 0.0;
+    in-out property <string> install-status: "";
+
+    in-out property <bool> has-error: false;
+    in-out property <string> error-title: "";
+    in-out property <string> error-description: "";
+    in-out property <string> error-suggestion: "";
+
+    callback open-native-alternative();
+    callback open-web-alternative();
+    callback request-wine-install();
+    callback confirm-wine-install();
+    callback cancel-wine-install();
+    callback close-dialog();
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+
+            Rectangle {
+                width: 44px;
+                height: 44px;
+                border-radius: ThemeState.radius-md;
+                background: ThemeState.accent-soft;
+
+                Text {
+                    text: "EX";
+                    color: ThemeState.accent;
+                    font-size: 16px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                spacing: 2px;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: "Berkas Ini Dibuat untuk Windows";
+                    color: ThemeState.text-primary;
+                    font-size: 17px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "Berkas yang dibuka: \{exe-file-name}";
+                    color: ThemeState.text-secondary;
+                    font-size: 12px;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Rekomendasi utama alternatif native / web bawaan
+        AllbaseCard {
+            highlighted: true;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+
+                Text { text: "Alternatif Lebih Ringan Sudah Tersedia"; color: ThemeState.accent; font-size: 12px; font-weight: 700; }
+                Text { text: alternative-title; color: ThemeState.text-primary; font-size: 16px; font-weight: 700; }
+                Text { text: alternative-explanation; color: ThemeState.text-secondary; font-size: 13px; wrap: word-wrap; }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    AllbaseButton {
+                        label: alternative-button-label;
+                        variant: "primary";
+                        horizontal-stretch: 1;
+                        enabled: !is-installing-wine;
+                        clicked => { open-native-alternative(); }
+                    }
+
+                    if has-web-alternative: AllbaseButton {
+                        label: "Buka Versi Web";
+                        variant: "secondary";
+                        width: 142px;
+                        enabled: !is-installing-wine;
+                        clicked => { open-web-alternative(); }
+                    }
+                }
+            }
+        }
+
+        if has-error: AllbaseBanner {
+            tone: "danger";
+            title: error-title;
+            description: error-description;
+            suggestion: error-suggestion;
+            show-action: false;
+        }
+
+        // Opsi sekunder: pasang dukungan aplikasi Windows (opsional) dengan estimasi ukuran jelas
+        AllbaseCard {
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+
+                Text { text: "Tetap Ingin Menjalankan Berkas Windows?"; color: ThemeState.text-primary; font-size: 13px; font-weight: 700; }
+
+                if !show-wine-confirm && !is-installing-wine: VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "Anda dapat memasang dukungan aplikasi Windows secara opsional. \{wine-estimate-note}";
+                        color: ThemeState.text-secondary;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    AllbaseButton {
+                        label: "Pasang Dukungan Aplikasi Windows (Opsional)";
+                        variant: "secondary";
+                        clicked => { request-wine-install(); }
+                    }
+                }
+
+                if show-wine-confirm && !is-installing-wine: VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: "Konfirmasi Pemasangan: \{wine-estimate-note} Pastikan sambungan internet stabil sebelum melanjutkan.";
+                        color: ThemeState.warning;
+                        font-size: 12px;
+                        font-weight: 600;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        AllbaseButton { label: "Batal"; variant: "secondary"; width: 100px; clicked => { cancel-wine-install(); } }
+                        AllbaseButton { label: "Setujui & Pasang (~450 MB)"; variant: "primary"; horizontal-stretch: 1; clicked => { confirm-wine-install(); } }
+                    }
+                }
+
+                if is-installing-wine: VerticalLayout {
+                    spacing: 8px;
+                    AllbaseProgressBar { progress: install-progress; }
+                    Text { text: install-status; color: ThemeState.text-secondary; font-size: 12px; wrap: word-wrap; }
+                }
+            }
+        }
+
+        Rectangle { vertical-stretch: 1; background: transparent; }
+
+        HorizontalLayout {
+            alignment: end;
+            AllbaseButton { label: "Tutup"; variant: "ghost"; width: 100px; enabled: !is-installing-wine; clicked => { close-dialog(); } }
+        }
+    }
+}

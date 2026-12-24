@@ -1,0 +1,50 @@
+#!/bin/bash
+set -euo pipefail
+
+# Inisialisasi sesi login pertama ALLBASE OS:
+# Menyiapkan folder pribadi & bookmark Bahasa Indonesia untuk Thunar sesuai $HOME aktual.
+
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/allbase-os"
+SENTINEL="${STATE_DIR}/.first-login-done"
+
+if [ -f "$SENTINEL" ]; then
+    exit 0
+fi
+
+mkdir -p "$STATE_DIR" "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0"
+
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+    xdg-user-dirs-update || true
+fi
+
+DOC_DIR="${HOME}/Dokumen"
+DL_DIR="${HOME}/Unduhan"
+MUSIC_DIR="${HOME}/Musik"
+PIC_DIR="${HOME}/Gambar"
+TPL_DIR="${HOME}/Templates"
+
+# Gunakan direktori hasil xdg-user-dir bila tersedia
+if command -v xdg-user-dir >/dev/null 2>&1; then
+    DOC_DIR="$(xdg-user-dir DOCUMENTS 2>/dev/null || echo "$DOC_DIR")"
+    DL_DIR="$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$DL_DIR")"
+    MUSIC_DIR="$(xdg-user-dir MUSIC 2>/dev/null || echo "$MUSIC_DIR")"
+    PIC_DIR="$(xdg-user-dir PICTURES 2>/dev/null || echo "$PIC_DIR")"
+    TPL_DIR="$(xdg-user-dir TEMPLATES 2>/dev/null || echo "$TPL_DIR")"
+fi
+
+mkdir -p "$DOC_DIR" "$DL_DIR" "$MUSIC_DIR" "$PIC_DIR" "$TPL_DIR"
+
+# Salin template kosong jika direktori Templates pengguna berbeda dari ~/Templates
+if [ -d /etc/skel/Templates ] && [ "$TPL_DIR" != "/etc/skel/Templates" ]; then
+    cp -n /etc/skel/Templates/* "$TPL_DIR/" 2>/dev/null || true
+fi
+
+cat <<EOF > "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/bookmarks"
+file://${HOME} File Saya
+file://${DOC_DIR} Dokumen
+file://${DL_DIR} Unduhan
+file://${MUSIC_DIR} Musik
+file://${PIC_DIR} Gambar
+EOF
+
+touch "$SENTINEL"

@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+# Pembuka Pemantau Sistem ALLBASE OS (Ctrl+Shift+Escape):
+# Utamakan binary resmi `/usr/bin/allbase-monitor`; fallback hanya jika belum terpasang.
+
+if [ -x /usr/bin/allbase-monitor ]; then
+    exec /usr/bin/allbase-monitor "$@"
+fi
+if command -v allbase-monitor >/dev/null 2>&1; then
+    exec allbase-monitor "$@"
+fi
+
+exec xfce4-taskmanager "$@"

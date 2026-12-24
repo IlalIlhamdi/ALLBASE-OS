@@ -1,0 +1,20 @@
+[package]
+name = "allbase-welcome"
+description = "Selamat Datang di ALLBASE OS — aplikasi pengenalan, mode tampilan adaptif, dan panduan awal berbasis Slint 1.19"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+allbase-core = { path = "../allbase-core" }
+slint = { version = "1.19.1", default-features = false, features = ["std", "backend-default", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-18"] }
+tokio = { version = "1.55.0", default-features = false, features = ["rt-multi-thread", "sync", "time", "fs"] }
+
+[build-dependencies]
+slint-build = "1.19.1"

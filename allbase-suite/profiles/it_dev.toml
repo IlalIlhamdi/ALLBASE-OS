@@ -1,0 +1,35 @@
+# Profil IT & Developer — Pemrograman, Kontainer & Diagnostik Jaringan
+id = "it_dev"
+nama = "IT & Pengembang"
+deskripsi = "Alat pengembangan perangkat lunak dan pemeriksaan jaringan lengkap (Git, Python, Docker, Wireshark, Nmap, serta pemasangan VS Code dari kanal resmi)."
+ikon = "IT"
+estimasi_mb = 680
+
+packages = [
+    "git",
+    "curl",
+    "build-essential",
+    "python3-pip",
+    "python3-venv",
+    "docker.io",
+    "wireshark",
+    "nmap",
+]
+
+[[post_install_actions]]
+type = "enable_service"
+service = "docker"
+
+[[post_install_actions]]
+type = "install_vs_code_repo"
+channel = "stable"
+
+[[webapps]]
+nama = "GitHub"
+url = "https://github.com"
+ikon = "GH"
+
+[[webapps]]
+nama = "Dokumentasi Pengembang"
+url = "https://developer.mozilla.org"
+ikon = "MD"

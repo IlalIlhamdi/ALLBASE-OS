@@ -1,0 +1,33 @@
+# Profil Ultra Lite — Khusus Laptop / PC RAM 2 GB
+id = "ultra_lite"
+nama = "Mode Ultra Ringan (RAM 2 GB)"
+deskripsi = "Optimasi memori pintar berkinerja tinggi dan penghematan proses latar belakang agar laptop lama tetap gesit serta dingin."
+ikon = "UL"
+estimasi_mb = 25
+
+packages = [
+    "zram-tools",
+    "earlyoom",
+    "preload",
+]
+
+webapps = []
+
+[[post_install_actions]]
+type = "configure_zram_profile"
+percent = 60
+algo = "zstd"
+swappiness = 100
+
+[[post_install_actions]]
+type = "enable_service"
+service = "zramswap"
+
+[[post_install_actions]]
+type = "enable_service"
+service = "earlyoom"
+
+[[post_install_actions]]
+type = "disable_background_extras"
+disable_bluetooth_autostart = true
+disable_tracker = true

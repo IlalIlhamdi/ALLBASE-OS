@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+
+# Hook 0100: Konfigurasi ZRAM (`zram-tools`) optimal untuk perangkat RAM 2–4 GB.
+# Algoritma zstd (rasio kompresi tinggi & cepat), alokasi 50% RAM, prioritas swap 100.
+
+echo "[ALLBASE Hook 0100] Menyiapkan konfigurasi zramswap (zstd, 50%, prioritas 100)..."
+
+cat <<'EOF' > /etc/default/zramswap
+# Dikonfigurasi oleh ALLBASE OS Lite Alpha 0 untuk perangkat RAM 2–4 GB
+ALGO=zstd
+PERCENT=50
+PRIORITY=100
+EOF
+chmod 0644 /etc/default/zramswap
+
+mkdir -p /etc/sysctl.d
+cat <<'EOF' > /etc/sysctl.d/99-allbase-zram.conf
+# Optimasi memori virtual untuk swap terkompresi ZRAM pada perangkat RAM 2–4 GB
+vm.swappiness = 100
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 50
+EOF
+chmod 0644 /etc/sysctl.d/99-allbase-zram.conf
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable zramswap.service || true
+fi
+
+echo "[ALLBASE Hook 0100] Konfigurasi zramswap selesai."

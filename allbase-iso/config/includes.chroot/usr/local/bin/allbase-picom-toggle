@@ -1,0 +1,109 @@
+#!/bin/bash
+set -euo pipefail
+
+# Pengalih Mode Tampilan Picom ALLBASE OS (`aesthetic` | `performance` | `auto` | `status`).
+# Ambang RAM otomatis: >= 3584 MiB (perangkat 4 GB+) -> aesthetic; < 3584 MiB (2–3 GB) -> performance.
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/picom"
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/allbase-os"
+STATE_FILE="${STATE_DIR}/picom-mode"
+
+AESTHETIC_CONF="${CONFIG_DIR}/picom-aesthetic.conf"
+PERFORMANCE_CONF="${CONFIG_DIR}/picom-performance.conf"
+
+# Fallback ke /etc/skel apabila pengguna belum memiliki salinan lokal
+[ -f "$AESTHETIC_CONF" ] || AESTHETIC_CONF="/etc/skel/.config/picom/picom-aesthetic.conf"
+[ -f "$PERFORMANCE_CONF" ] || PERFORMANCE_CONF="/etc/skel/.config/picom/picom-performance.conf"
+
+detect_auto_mode() {
+    local mem_kb="0"
+    if [ -r /proc/meminfo ]; then
+        mem_kb="$(awk '/^MemTotal:/ { print $2; exit }' /proc/meminfo)"
+    fi
+    local mem_mib=$(( mem_kb / 1024 ))
+    if [ "$mem_mib" -ge 3584 ]; then
+        echo "aesthetic"
+    else
+        echo "performance"
+    fi
+}
+
+start_picom_mode() {
+    local mode="$1"
+    local conf="$PERFORMANCE_CONF"
+
+    if [ "$mode" = "aesthetic" ]; then
+        conf="$AESTHETIC_CONF"
+    fi
+
+    if [ ! -f "$conf" ]; then
+        echo "GALAT: Berkas konfigurasi Picom tidak ditemukan ($conf)." >&2
+        exit 1
+    fi
+
+    mkdir -p "$STATE_DIR"
+    echo "$mode" > "$STATE_FILE"
+
+    if pgrep -u "$(id -u)" -x picom >/dev/null 2>&1; then
+        pkill -u "$(id -u)" -x picom || true
+        sleep 0.2
+    fi
+
+    if command -v picom >/dev/null 2>&1; then
+        # Jalankan Picom di latar belakang; jika Mode Estetik gagal (mis. GPU tanpa GLX),
+        # otomatis jatuh kembali ke Mode Performa agar layar tetap stabil.
+        if ! picom --config "$conf" -b; then
+            if [ "$mode" = "aesthetic" ]; then
+                echo "performance" > "$STATE_FILE"
+                picom --config "$PERFORMANCE_CONF" -b || true
+            fi
+        fi
+    fi
+}
+
+print_status() {
+    local saved="belum diatur"
+    local running="tidak aktif"
+
+    if [ -f "$STATE_FILE" ]; then
+        saved="$(cat "$STATE_FILE")"
+    fi
+    if pgrep -u "$(id -u)" -x picom >/dev/null 2>&1; then
+        running="aktif"
+    fi
+
+    echo "mode=${saved} status=${running}"
+}
+
+ACTION="${1:-status}"
+case "$ACTION" in
+    aesthetic)
+        start_picom_mode "aesthetic"
+        echo "Mode Estetik aktif."
+        ;;
+    performance)
+        start_picom_mode "performance"
+        echo "Mode Performa aktif."
+        ;;
+    auto)
+        if [ -f "$STATE_FILE" ]; then
+            SAVED_MODE="$(cat "$STATE_FILE")"
+            if [ "$SAVED_MODE" = "aesthetic" ] || [ "$SAVED_MODE" = "performance" ]; then
+                start_picom_mode "$SAVED_MODE"
+                exit 0
+            fi
+        fi
+        start_picom_mode "$(detect_auto_mode)"
+        ;;
+    status)
+        print_status
+        ;;
+    -h|--help)
+        echo "Penggunaan: allbase-picom-toggle {aesthetic|performance|auto|status}"
+        ;;
+    *)
+        echo "Argumen tidak valid: $ACTION" >&2
+        echo "Penggunaan: allbase-picom-toggle {aesthetic|performance|auto|status}" >&2
+        exit 2
+        ;;
+esac

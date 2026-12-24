@@ -1,0 +1,54 @@
+# Profil Kantor & Belajar — Produktivitas Dokumen & Kolaborasi Harian
+id = "kantor"
+nama = "Kantor & Pelajar"
+deskripsi = "Paket dokumen LibreOffice lengkap dengan huruf yang kompatibel dokumen Word, pembaca PDF ringan, serta pintasan cepat WhatsApp Web, Google Docs, dan Canva."
+ikon = "KN"
+estimasi_mb = 320
+
+packages = [
+    "libreoffice-writer",
+    "libreoffice-calc",
+    "libreoffice-impress",
+    "libreoffice-gtk3",
+    "libreoffice-l10n-id",
+    "fonts-crosextra-carlito",
+    "fonts-crosextra-caladea",
+    "fonts-liberation",
+    "atril",
+]
+
+[[post_install_actions]]
+type = "create_web_app"
+nama = "WhatsApp Web"
+url = "https://web.whatsapp.com"
+ikon = "WA"
+kiosk_mode = false
+
+[[post_install_actions]]
+type = "create_web_app"
+nama = "Google Docs"
+url = "https://docs.google.com"
+ikon = "GD"
+kiosk_mode = false
+
+[[post_install_actions]]
+type = "create_web_app"
+nama = "Canva"
+url = "https://www.canva.com"
+ikon = "CV"
+kiosk_mode = false
+
+[[webapps]]
+nama = "WhatsApp Web"
+url = "https://web.whatsapp.com"
+ikon = "WA"
+
+[[webapps]]
+nama = "Google Docs"
+url = "https://docs.google.com"
+ikon = "GD"
+
+[[webapps]]
+nama = "Canva"
+url = "https://www.canva.com"
+ikon = "CV"

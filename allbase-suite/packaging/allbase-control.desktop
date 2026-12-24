@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pusat Kontrol ALLBASE OS
+Name[id]=Pusat Kontrol ALLBASE OS
+Comment=Kontrol cepat Wi-Fi, Bluetooth, suara, kecerahan, dan mode adaptif
+Comment[id]=Kontrol cepat Wi-Fi, Bluetooth, suara, kecerahan, dan mode adaptif
+Exec=/usr/bin/allbase-control --toggle
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;Utility;
+StartupNotify=false

@@ -1,0 +1,293 @@
+name: Build & Smoke Test ALLBASE Lite ISO
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-suite-debs:
+    name: Build & Package allbase-suite (.deb)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust & Slint build prerequisites
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl build-essential pkg-config dpkg-dev \
+            libx11-dev libxkbcommon-dev libgl1-mesa-dev libegl1-mesa-dev \
+            libfontconfig1-dev libwayland-dev libdbus-1-dev git
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          echo "${HOME}/.cargo/bin" >> "${GITHUB_PATH}"
+
+      - name: Cache Cargo registry & build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            allbase-suite/target
+          key: ${{ runner.os }}-trixie-cargo-${{ hashFiles('allbase-suite/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-trixie-cargo-
+
+      - name: Run Cargo check, test, and clippy
+        working-directory: allbase-suite
+        run: |
+          rustc --version
+          cargo check --workspace --all-targets
+          cargo test --workspace
+          cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Build release .deb packages
+        working-directory: allbase-suite
+        run: |
+          chmod +x scripts/build-debs.sh
+          ./scripts/build-debs.sh
+
+      - name: Upload .deb packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: allbase-suite-debs
+          path: allbase-suite/dist/debs/*.deb
+          if-no-files-found: error
+
+  build-iso:
+    name: Build Debian 13.8 (Trixie) ISO via live-build
+    needs: build-suite-debs
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install live-build toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            live-build debootstrap squashfs-tools xorriso isolinux syslinux-common \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools ca-certificates \
+            python3 libxml2-utils shellcheck
+
+      - name: Cache APT & live-build packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            allbase-iso/cache/packages.bootstrap
+            allbase-iso/cache/packages.chroot
+          key: trixie-lb-${{ hashFiles('allbase-iso/config/package-lists/allbase.list.chroot', 'allbase-iso/auto/config') }}
+          restore-keys: |
+            trixie-lb-
+
+      - name: Download allbase-suite .deb packages into packages.chroot
+        uses: actions/download-artifact@v4
+        with:
+          name: allbase-suite-debs
+          path: allbase-iso/config/packages.chroot
+
+      - name: Static validation (bash -n, shellcheck, XML, JSON)
+        working-directory: allbase-iso
+        run: |
+          chmod +x auto/* scripts/*.sh config/hooks/live/*.hook.chroot config/includes.chroot/usr/local/bin/*
+          ./scripts/check.sh
+
+      - name: Build ISO with live-build
+        working-directory: allbase-iso
+        env:
+          ALLBASE_IN_DOCKER: "1"
+          ALLBASE_NO_CLEAN: "1"
+        run: |
+          ./scripts/build.sh
+          cd output
+          sha256sum allbase-lite-alpha0-amd64.iso > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Upload ISO & SHA256SUMS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: allbase-lite-iso
+          path: |
+            allbase-iso/output/allbase-lite-alpha0-amd64.iso
+            allbase-iso/output/allbase-lite-alpha0-amd64.iso.sha256
+            allbase-iso/output/SHA256SUMS
+          retention-days: 14
+
+  qemu-smoke-test:
+    name: Headless QEMU Boot & RAM Smoke Test (2048 MB, 2 vCPU)
+    needs: build-iso
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install QEMU & serial automation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf xorriso python3
+
+      - name: Download built ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: allbase-lite-iso
+          path: iso-artifact
+
+      - name: Verify ISO checksum & El Torito hybrid boot catalog
+        working-directory: iso-artifact
+        run: |
+          sha256sum -c SHA256SUMS
+          xorriso -indev allbase-lite-alpha0-amd64.iso -report_el_torito plain
+
+      - name: Boot ISO headless in QEMU and verify graphical target, failed units, and RAM
+        working-directory: iso-artifact
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, sys, time
+
+          iso = "allbase-lite-alpha0-amd64.iso"
+          log_path = "qemu-serial.log"
+          accel = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.R_OK | os.W_OK) else ["-cpu", "qemu64"]
+
+          cmd = [
+              "qemu-system-x86_64",
+              "-name", "ALLBASE-SmokeTest",
+              "-m", "2048",
+              "-smp", "2",
+              *accel,
+              "-cdrom", iso,
+              "-boot", "d",
+              "-nographic",
+              "-serial", "stdio",
+              "-monitor", "none",
+              "-no-reboot",
+          ]
+
+          print("Starting headless QEMU smoke test (timeout 240s)...")
+          proc = subprocess.Popen(
+              cmd,
+              stdin=subprocess.PIPE,
+              stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT,
+              text=True,
+              bufsize=1,
+          )
+
+          deadline = time.monotonic() + 240
+          captured = []
+          logged_in = False
+          probe_sent = False
+          graphical_ok = False
+          failed_count = None
+          ram_used_mb = None
+
+          try:
+              with open(log_path, "w", encoding="utf-8") as logf:
+                  while time.monotonic() < deadline:
+                      line = proc.stdout.readline()
+                      if not line:
+                          if proc.poll() is not None:
+                              break
+                          time.sleep(0.2)
+                          continue
+                      logf.write(line)
+                      logf.flush()
+                      captured.append(line)
+
+                      if "Reached target graphical.target" in line or "Started lightdm.service" in line:
+                          graphical_ok = True
+
+                      if not logged_in and ("login:" in line.lower()):
+                          proc.stdin.write("user\n")
+                          proc.stdin.flush()
+                          time.sleep(1.5)
+                          proc.stdin.write("live\n")
+                          proc.stdin.flush()
+                          logged_in = True
+
+                      if logged_in and not probe_sent and ("$ " in line or "~$" in line):
+                          probe = (
+                              "echo GRAPHICAL_STATE=$(systemctl is-active graphical.target lightdm.service | tr '\\n' ',')\n"
+                              "echo FAILED_UNITS=$(systemctl --failed --no-legend | wc -l)\n"
+                              "awk '/MemTotal:/{t=$2}/MemAvailable:/{a=$2}END{printf \"RAM_USED_MB=%.1f\\n\", (t-a)/1024}' /proc/meminfo\n"
+                              "echo ALLBASE_PROBE_DONE\n"
+                          )
+                          proc.stdin.write(probe)
+                          proc.stdin.flush()
+                          probe_sent = True
+
+                      m_graph = re.search(r"GRAPHICAL_STATE=([^\s]+)", line)
+                      if m_graph and "active" in m_graph.group(1):
+                          graphical_ok = True
+
+                      m_fail = re.search(r"FAILED_UNITS=(\d+)", line)
+                      if m_fail:
+                          failed_count = int(m_fail.group(1))
+
+                      m_ram = re.search(r"RAM_USED_MB=([0-9.]+)", line)
+                      if m_ram:
+                          ram_used_mb = float(m_ram.group(1))
+
+                      if "ALLBASE_PROBE_DONE" in line:
+                          break
+          finally:
+              proc.terminate()
+              try:
+                  proc.wait(timeout=10)
+              except subprocess.TimeoutExpired:
+                  proc.kill()
+
+          print(f"Smoke Test Summary: graphical_ok={graphical_ok}, failed_units={failed_count}, ram_used_mb={ram_used_mb}")
+          if not graphical_ok:
+              print("ERROR: Boot did not reach graphical.target / lightdm within 240s.", file=sys.stderr)
+              sys.exit(1)
+          if failed_count is None or failed_count != 0:
+              print(f"ERROR: Expected 0 failed systemd units, got {failed_count}.", file=sys.stderr)
+              sys.exit(1)
+          if ram_used_mb is None:
+              print("ERROR: Could not measure MemTotal - MemAvailable from /proc/meminfo.", file=sys.stderr)
+              sys.exit(1)
+          print(f"PASS: ALLBASE Lite booted cleanly with 0 failed units and {ram_used_mb:.1f} MB RAM used.")
+          PY
+
+      - name: Upload QEMU serial log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-smoke-log
+          path: iso-artifact/qemu-serial.log
+
+  release:
+    name: Publish GitHub Release on Tag v*
+    needs:
+      - build-iso
+      - qemu-smoke-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download ISO & SHA256SUMS
+        uses: actions/download-artifact@v4
+        with:
+          name: allbase-lite-iso
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/allbase-lite-alpha0-amd64.iso
+            release-assets/allbase-lite-alpha0-amd64.iso.sha256
+            release-assets/SHA256SUMS

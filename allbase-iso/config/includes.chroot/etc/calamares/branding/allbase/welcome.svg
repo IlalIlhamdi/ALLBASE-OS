@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="220" viewBox="0 0 480 220">
+  <defs>
+    <linearGradient id="welcomeBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="220" rx="16" fill="url(#welcomeBg)"/>
+  <circle cx="420" cy="40" r="64" fill="#93c5fd" fill-opacity="0.35"/>
+  <circle cx="70" cy="190" r="56" fill="#a5b4fc" fill-opacity="0.28"/>
+  <rect x="196" y="34" width="88" height="88" rx="22" fill="url(#badgeGrad)"/>
+  <path d="M240 50 L264 102 L252 102 L247 90 L233 90 L228 102 L216 102 Z M240 66 L236 80 L244 80 Z" fill="#ffffff"/>
+  <text x="240" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-size="22" font-weight="700" fill="#141b2d">ALLBASE OS Lite Alpha 0</text>
+  <text x="240" y="182" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#475569">Ringan, modern, dan mudah digunakan untuk perangkat Anda</text>
+</svg>
