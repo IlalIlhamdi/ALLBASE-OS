@@ -152,8 +152,11 @@ pub async fn install_appimage_async(meta: &PackageMetadata) -> Result<InstalledA
     install_appimage_to_dir_async(meta, &user_appimages_dir(), &applications_dir()).await
 }
 
-#[cfg(target_os = "linux")]
 async fn try_extract_appimage_icon(appimage_bin: &Path, slug: &str) -> Option<String> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+
     use tokio::process::Command;
 
     let work = std::env::temp_dir().join(format!("allbase-icon-{slug}-{}", std::process::id()));
@@ -183,11 +186,6 @@ async fn try_extract_appimage_icon(appimage_bin: &Path, slug: &str) -> Option<St
 
     let _ = tokio::fs::remove_dir_all(&work).await;
     result
-}
-
-#[cfg(not(target_os = "linux"))]
-async fn try_extract_appimage_icon(_appimage_bin: &Path, _slug: &str) -> Option<String> {
-    None
 }
 
 /// Menghapus berkas `.AppImage` beserta launcher `.desktop`-nya secara bersih.

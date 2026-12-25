@@ -108,12 +108,11 @@ pub async fn remove_installed_app_async(item: &InstalledAppItem) -> Result<Strin
 
 /// Pemeriksaan dependensi terbalik non-root (`apt-get --simulate remove -- <pkg>`)
 /// untuk mencegah penghapusan paket yang menarik turun komponen inti sistem.
-#[cfg(target_os = "linux")]
 async fn simulate_deb_removal_removals(pkg: &str) -> Result<Vec<String>, String> {
     use allbase_core::polkit::SANDBOXED_PATH_ENV;
     use tokio::process::Command;
 
-    if !std::path::Path::new("/usr/bin/apt-get").is_file() {
+    if !cfg!(target_os = "linux") || !std::path::Path::new("/usr/bin/apt-get").is_file() {
         return Ok(Vec::new());
     }
 
@@ -136,10 +135,4 @@ async fn simulate_deb_removal_removals(pkg: &str) -> Result<Vec<String>, String>
     Ok(parse_apt_simulate_removals(&String::from_utf8_lossy(
         &out.stdout,
     )))
-}
-
-#[cfg(not(target_os = "linux"))]
-async fn simulate_deb_removal_removals(_pkg: &str) -> Result<Vec<String>, String> {
-    let _ = parse_apt_simulate_removals("");
-    Ok(Vec::new())
 }

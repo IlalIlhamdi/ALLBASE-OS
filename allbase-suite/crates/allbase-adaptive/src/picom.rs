@@ -83,13 +83,13 @@ pub async fn apply_picom_mode(mode: AdaptiveMode, dry_run: bool) -> Result<(), P
         }
     }
 
-    #[cfg(target_os = "linux")]
-    reload_picom_linux(mode).await;
+    if cfg!(target_os = "linux") {
+        reload_picom_linux(mode).await;
+    }
 
     Ok(())
 }
 
-#[cfg(target_os = "linux")]
 async fn reload_picom_linux(mode: AdaptiveMode) {
     use tokio::process::Command;
 

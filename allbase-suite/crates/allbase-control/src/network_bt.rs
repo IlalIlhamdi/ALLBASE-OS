@@ -47,10 +47,13 @@ impl Default for BluetoothState {
 }
 
 /// Membaca status Wi-Fi dan maksimal 5 jaringan terdekat via NetworkManager D-Bus (`zbus`).
-#[cfg(target_os = "linux")]
 pub async fn read_wifi_state() -> WifiState {
+    if !cfg!(target_os = "linux") {
+        return WifiState::default();
+    }
+
     use std::collections::HashMap;
-    use zbus::zvariant::OwnedObjectPath;
+    use zbus::OwnedObjectPath;
 
     let Ok(conn) = zbus::Connection::system().await else {
         return WifiState::default();
@@ -75,15 +78,19 @@ pub async fn read_wifi_state() -> WifiState {
     let mut wifi_device_path: Option<OwnedObjectPath> = None;
 
     for dev_path in devices {
-        if let Ok(dev_proxy) = zbus::Proxy::new(
+        let is_wifi = if let Ok(dev_proxy) = zbus::Proxy::new(
             &conn,
             "org.freedesktop.NetworkManager",
             dev_path.as_str(),
             "org.freedesktop.NetworkManager.Device",
         )
         .await
-            && dev_proxy.get_property::<u32>("DeviceType").await.ok() == Some(2)
         {
+            dev_proxy.get_property::<u32>("DeviceType").await.ok() == Some(2)
+        } else {
+            false
+        };
+        if is_wifi {
             wifi_device_path = Some(dev_path);
             break;
         }
@@ -192,15 +199,12 @@ pub async fn read_wifi_state() -> WifiState {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
-pub async fn read_wifi_state() -> WifiState {
-    let _bus = zbus::names::WellKnownName::try_from("org.freedesktop.NetworkManager");
-    WifiState::default()
-}
-
 /// Menyalakan/mematikan Wi-Fi via NetworkManager D-Bus (`WirelessEnabled`).
-#[cfg(target_os = "linux")]
 pub async fn set_wifi_enabled(enabled: bool) -> bool {
+    if !cfg!(target_os = "linux") {
+        return false;
+    }
+
     let Ok(conn) = zbus::Connection::system().await else {
         return false;
     };
@@ -217,18 +221,16 @@ pub async fn set_wifi_enabled(enabled: bool) -> bool {
     nm.set_property("WirelessEnabled", enabled).await.is_ok()
 }
 
-#[cfg(not(target_os = "linux"))]
-pub async fn set_wifi_enabled(_enabled: bool) -> bool {
-    false
-}
-
 /// Membaca status adaptor dan perangkat Bluetooth terhubung via BlueZ D-Bus (`org.bluez`).
-#[cfg(target_os = "linux")]
 pub async fn read_bluetooth_state() -> BluetoothState {
-    use std::collections::HashMap;
-    use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+    if !cfg!(target_os = "linux") {
+        return BluetoothState::default();
+    }
 
-    type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
+    use std::collections::HashMap;
+    use zbus::{OwnedObjectPath, OwnedVariant};
+
+    type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVariant>>>;
 
     let Ok(conn) = zbus::Connection::system().await else {
         return BluetoothState::default();
@@ -265,9 +267,9 @@ pub async fn read_bluetooth_state() -> BluetoothState {
             && let Some(conn_val) = dev.get("Connected")
             && matches!(bool::try_from(conn_val), Ok(true))
             && let Some(name_val) = dev.get("Alias").or_else(|| dev.get("Name"))
-            && let Ok(name) = String::try_from(name_val.clone())
+            && let Ok(name) = <&str>::try_from(name_val)
         {
-            connected_device = name;
+            connected_device = name.to_string();
         }
     }
 
@@ -291,15 +293,12 @@ pub async fn read_bluetooth_state() -> BluetoothState {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
-pub async fn read_bluetooth_state() -> BluetoothState {
-    let _bus = zbus::names::WellKnownName::try_from("org.bluez");
-    BluetoothState::default()
-}
-
 /// Menyalakan/mematikan adaptor Bluetooth utama (`/org/bluez/hci0`) via BlueZ D-Bus.
-#[cfg(target_os = "linux")]
 pub async fn set_bluetooth_powered(powered: bool) -> bool {
+    if !cfg!(target_os = "linux") {
+        return false;
+    }
+
     let Ok(conn) = zbus::Connection::system().await else {
         return false;
     };
@@ -314,9 +313,4 @@ pub async fn set_bluetooth_powered(powered: bool) -> bool {
         return false;
     };
     adapter.set_property("Powered", powered).await.is_ok()
-}
-
-#[cfg(not(target_os = "linux"))]
-pub async fn set_bluetooth_powered(_powered: bool) -> bool {
-    false
 }

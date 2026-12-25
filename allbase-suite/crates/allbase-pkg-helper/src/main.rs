@@ -10,10 +10,8 @@ use allbase_core::security::{
     SecurityError, check_removal_safety, parse_apt_simulate_removals, validate_debian_package_name,
 };
 
-#[cfg(target_os = "linux")]
 use tokio::process::Command;
 
-#[cfg(target_os = "linux")]
 const SANDBOXED_PATH: &str = "/usr/sbin:/usr/bin:/sbin:/bin";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,7 +90,6 @@ fn require_double_dash_target(args: &[String]) -> Result<&str, SecurityError> {
     Ok(args[2].as_str())
 }
 
-#[cfg(target_os = "linux")]
 fn sanitized_command(program: &str) -> Command {
     let mut cmd = Command::new(program);
     cmd.env_clear()
@@ -102,8 +99,25 @@ fn sanitized_command(program: &str) -> Command {
     cmd
 }
 
-#[cfg(target_os = "linux")]
 async fn execute(cmd: HelperCommand) -> Result<(), String> {
+    if !cfg!(target_os = "linux") {
+        return match cmd {
+            HelperCommand::Help => {
+                print_usage();
+                Ok(())
+            }
+            HelperCommand::PerformanceMode(profile) => {
+                let label = match profile {
+                    PerformanceProfile::Aesthetic => "aesthetic",
+                    PerformanceProfile::Performance => "performance",
+                };
+                println!("profile={label}");
+                Ok(())
+            }
+            _ => Err("privileged helper action requires ALLBASE OS Linux".into()),
+        };
+    }
+
     match cmd {
         HelperCommand::Help => {
             print_usage();
@@ -186,38 +200,6 @@ async fn execute(cmd: HelperCommand) -> Result<(), String> {
             } else {
                 Err("firewall toggle failed".into())
             }
-        }
-        HelperCommand::PerformanceMode(profile) => {
-            let label = match profile {
-                PerformanceProfile::Aesthetic => "aesthetic",
-                PerformanceProfile::Performance => "performance",
-            };
-            println!("profile={label}");
-            Ok(())
-        }
-    }
-}
-
-#[cfg(not(target_os = "linux"))]
-async fn execute(cmd: HelperCommand) -> Result<(), String> {
-    match cmd {
-        HelperCommand::Help => {
-            print_usage();
-            Ok(())
-        }
-        HelperCommand::Install(pkg) => {
-            Err(format!("privileged package install for '{pkg}' requires ALLBASE OS Linux"))
-        }
-        HelperCommand::Remove(pkg) => {
-            // Memastikan parser simulasi tetap digunakan lintas platform tanpa warning dead_code.
-            let _ = parse_apt_simulate_removals("");
-            Err(format!("privileged package removal for '{pkg}' requires ALLBASE OS Linux"))
-        }
-        HelperCommand::SystemUpdate => {
-            Err("privileged system update requires ALLBASE OS Linux".into())
-        }
-        HelperCommand::Firewall(_) => {
-            Err("privileged firewall toggle requires ALLBASE OS Linux".into())
         }
         HelperCommand::PerformanceMode(profile) => {
             let label = match profile {

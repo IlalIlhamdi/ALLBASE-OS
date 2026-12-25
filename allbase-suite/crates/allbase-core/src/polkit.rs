@@ -123,8 +123,11 @@ pub fn build_privileged_command(
 
 /// Memeriksa ketersediaan layanan D-Bus Polkit secara asinkron melalui `zbus`.
 /// Pada host non-Linux (mis. pengembangan di Windows), fungsi mengembalikan `false` tanpa panic.
-#[cfg(target_os = "linux")]
 pub async fn check_polkit_bus_available() -> bool {
+    if !cfg!(target_os = "linux") {
+        return false;
+    }
+
     let Ok(connection) = zbus::Connection::system().await else {
         return false;
     };
@@ -137,14 +140,6 @@ pub async fn check_polkit_bus_available() -> bool {
     )
     .await
     .is_ok()
-}
-
-/// Fallback aman pada platform non-Linux (Windows/macOS saat pengembangan lokal).
-#[cfg(not(target_os = "linux"))]
-pub async fn check_polkit_bus_available() -> bool {
-    // Memastikan crate `zbus` terhubung ke tipe standar walau D-Bus sistem hanya aktif di Linux.
-    let _bus_name = zbus::names::WellKnownName::try_from("org.freedesktop.PolicyKit1");
-    false
 }
 
 #[cfg(test)]
