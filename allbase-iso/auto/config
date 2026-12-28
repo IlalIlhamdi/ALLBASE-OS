@@ -15,9 +15,9 @@ lb config noauto \
     --apt-recommends true \
     --security true \
     --updates true \
-    --image-name "allbase-lite-alpha0-amd64" \
+    --image-name "allbase-lite-alpha0" \
     --iso-application "ALLBASE OS Lite Alpha 0" \
     --iso-publisher "ALLBASE OS Project" \
     --iso-volume "ALLBASE_LITE_A0" \
-    --bootappend-live "boot=live components locales=id_ID.UTF-8 timezone=Asia/Jakarta console=ttyS0,115200n8 console=tty0 quiet splash" \
+    --bootappend-live "boot=live components locales=id_ID.UTF-8 timezone=Asia/Jakarta console=tty0 console=ttyS0,115200n8 quiet splash" \
     "${@}"

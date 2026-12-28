@@ -9,14 +9,29 @@ lb build noauto "${@}" 2>&1 | tee output/build.log
 ISO_TARGET="output/allbase-lite-alpha0-amd64.iso"
 SHA_TARGET="output/allbase-lite-alpha0-amd64.iso.sha256"
 
-if [ -f "allbase-lite-alpha0-amd64.hybrid.iso" ]; then
-    mv -f "allbase-lite-alpha0-amd64.hybrid.iso" "$ISO_TARGET"
-elif [ -f "live-image-amd64.hybrid.iso" ]; then
-    mv -f "live-image-amd64.hybrid.iso" "$ISO_TARGET"
-elif [ -f "binary.hybrid.iso" ]; then
-    mv -f "binary.hybrid.iso" "$ISO_TARGET"
+FOUND_ISO=""
+for candidate in \
+    "allbase-lite-alpha0-amd64.hybrid.iso" \
+    "allbase-lite-alpha0-amd64-amd64.hybrid.iso" \
+    "live-image-amd64.hybrid.iso" \
+    "binary.hybrid.iso"
+do
+    if [ -f "$candidate" ]; then
+        FOUND_ISO="$candidate"
+        break
+    fi
+done
+
+if [ -z "$FOUND_ISO" ]; then
+    FOUND_ISO="$(find . -maxdepth 1 -type f -name '*.iso' | head -n 1 || true)"
+fi
+
+if [ -n "$FOUND_ISO" ] && [ -f "$FOUND_ISO" ]; then
+    echo "==> Menemukan berkas ISO hasil live-build: ${FOUND_ISO}"
+    mv -f "$FOUND_ISO" "$ISO_TARGET"
 else
     echo "GALAT: Berkas ISO hasil live-build tidak ditemukan di direktori build." >&2
+    ls -la >&2
     exit 1
 fi
 

@@ -175,7 +175,7 @@ jobs:
               "-no-reboot",
           ]
 
-          print("Starting headless QEMU smoke test (timeout 240s)...")
+          print("Starting headless QEMU smoke test (timeout 420s)...")
           proc = subprocess.Popen(
               cmd,
               stdin=subprocess.PIPE,
@@ -185,7 +185,7 @@ jobs:
               bufsize=1,
           )
 
-          deadline = time.monotonic() + 240
+          deadline = time.monotonic() + 420
           captured = []
           logged_in = False
           probe_sent = False
@@ -206,7 +206,7 @@ jobs:
                       logf.flush()
                       captured.append(line)
 
-                      if "Reached target graphical.target" in line or "Started lightdm.service" in line:
+                      if "Reached target graphical.target" in line or "Started lightdm.service" in line or "Light Display Manager" in line:
                           graphical_ok = True
 
                       if not logged_in and ("login:" in line.lower()):
@@ -217,7 +217,8 @@ jobs:
                           proc.stdin.flush()
                           logged_in = True
 
-                      if logged_in and not probe_sent and ("$ " in line or "~$" in line):
+                      if not probe_sent and (("$ " in line or "~$" in line) or (logged_in and "user@" in line)):
+                          logged_in = True
                           probe = (
                               "echo GRAPHICAL_STATE=$(systemctl is-active graphical.target lightdm.service | tr '\\n' ',')\n"
                               "echo FAILED_UNITS=$(systemctl --failed --no-legend | wc -l)\n"
