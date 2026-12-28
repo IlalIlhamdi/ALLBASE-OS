@@ -20,7 +20,8 @@ detect_auto_mode() {
     if [ -r /proc/meminfo ]; then
         mem_kb="$(awk '/^MemTotal:/ { print $2; exit }' /proc/meminfo)"
     fi
-    local mem_mib=$(( mem_kb / 1024 ))
+    local mem_mib
+    mem_mib=$(( mem_kb / 1024 ))
     if [ "$mem_mib" -ge 3584 ]; then
         echo "aesthetic"
     else

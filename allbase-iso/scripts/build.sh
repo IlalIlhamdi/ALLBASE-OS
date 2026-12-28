@@ -43,7 +43,7 @@ for arg in "$@"; do
 done
 
 run_in_container() {
-    cd "$REPO_DIR"
+    cd "$REPO_DIR" || exit 1
 
     if [ "$(id -u)" -ne 0 ]; then
         echo "GALAT: live-build harus dijalankan sebagai root di dalam container Docker." >&2
@@ -89,7 +89,7 @@ run_from_host() {
     case "$REPO_DIR" in
         /mnt/[a-z]/*)
             echo "PERINGATAN WSL2: Direktori berada di mount Windows ($REPO_DIR)." >&2
-            echo "Untuk performa terbaik dan stabilitas chroot live-build, salin proyek ke filesystem Linux WSL2 (mis. ~/allbase-os)." >&2
+            echo "Untuk performa terbaik dan stabilitas chroot live-build, salin proyek ke filesystem Linux WSL2 (mis. \$HOME/allbase-os)." >&2
             ;;
     esac
 

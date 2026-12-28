@@ -5,13 +5,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-cd "$REPO_DIR"
+cd "$REPO_DIR" || exit 1
 
 echo "=== [1/5] Validasi sintaks Bash (bash -n) ==="
 SHELL_TARGETS=()
 while IFS= read -r -d '' file; do
     SHELL_TARGETS+=("$file")
-done < <(find auto scripts config/hooks config/includes.chroot/usr/local/bin -type f 2>/dev/null -print0)
+done < <(find auto scripts config/hooks config/includes.chroot/usr/local/bin -type f -print0 2>/dev/null)
 
 for script in "${SHELL_TARGETS[@]}"; do
     bash -n "$script"

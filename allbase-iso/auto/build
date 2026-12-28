@@ -21,7 +21,7 @@ else
 fi
 
 (
-    cd output
+    cd output || exit 1
     sha256sum "allbase-lite-alpha0-amd64.iso" > "allbase-lite-alpha0-amd64.iso.sha256"
     sha256sum -c "allbase-lite-alpha0-amd64.iso.sha256"
 )
