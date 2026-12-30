@@ -133,6 +133,7 @@ jobs:
     name: Headless QEMU Boot & RAM Smoke Test (2048 MB, 2 vCPU)
     needs: build-iso
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Install QEMU & serial automation tools
         run: |
@@ -155,11 +156,31 @@ jobs:
         working-directory: iso-artifact
         run: |
           python3 - <<'PY'
-          import os, re, subprocess, sys, time
+          import os, re, select, subprocess, sys, time
 
           iso = "allbase-lite-alpha0-amd64.iso"
           log_path = "qemu-serial.log"
           accel = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.R_OK | os.W_OK) else ["-cpu", "qemu64"]
+
+          # Ekstrak kernel & initrd dari /live/ di dalam ISO agar QEMU headless langsung
+          # mem-boot rootfs live ISO lewat serial console (tanpa tersangkut menu VGA ISOLINUX).
+          live_ls = subprocess.check_output(
+              ["xorriso", "-indev", iso, "-ls", "/live"],
+              stderr=subprocess.DEVNULL,
+              text=True,
+          )
+          entries = [tok.strip("'\"") for tok in live_ls.split()]
+          vmlinuz = next((e for e in entries if e.startswith("vmlinuz")), None)
+          initrd = next((e for e in entries if e.startswith("initrd")), None)
+          if not vmlinuz or not initrd:
+              print(f"ERROR: Could not locate vmlinuz/initrd in /live: {entries}", file=sys.stderr)
+              sys.exit(1)
+
+          subprocess.check_call([
+              "xorriso", "-osirrox", "on", "-indev", iso,
+              "-extract", f"/live/{vmlinuz}", "vmlinuz",
+              "-extract", f"/live/{initrd}", "initrd.img",
+          ])
 
           cmd = [
               "qemu-system-x86_64",
@@ -168,81 +189,105 @@ jobs:
               "-smp", "2",
               *accel,
               "-cdrom", iso,
-              "-boot", "d",
+              "-kernel", "vmlinuz",
+              "-initrd", "initrd.img",
+              "-append", "boot=live components locales=id_ID.UTF-8 timezone=Asia/Jakarta console=ttyS0,115200n8 systemd.show_status=true",
               "-nographic",
               "-serial", "stdio",
               "-monitor", "none",
               "-no-reboot",
           ]
 
-          print("Starting headless QEMU smoke test (timeout 420s)...")
+          print(f"Starting headless QEMU smoke test ({vmlinuz} + {initrd}, timeout 420s)...")
           proc = subprocess.Popen(
               cmd,
               stdin=subprocess.PIPE,
               stdout=subprocess.PIPE,
               stderr=subprocess.STDOUT,
-              text=True,
-              bufsize=1,
+              bufsize=0,
           )
 
           deadline = time.monotonic() + 420
-          captured = []
           logged_in = False
           probe_sent = False
           graphical_ok = False
           failed_count = None
           ram_used_mb = None
+          buf = ""
+          last_nudge = time.monotonic()
+
+          def handle_line(line):
+              global logged_in, probe_sent, graphical_ok, failed_count, ram_used_mb
+              if "Reached target graphical.target" in line or "Started lightdm.service" in line or "Light Display Manager" in line:
+                  graphical_ok = True
+
+              if not logged_in and ("login:" in line.lower()):
+                  proc.stdin.write(b"user\n")
+                  proc.stdin.flush()
+                  time.sleep(1.5)
+                  proc.stdin.write(b"live\n")
+                  proc.stdin.flush()
+                  logged_in = True
+
+              if not probe_sent and ("$ " in line or "~$" in line or (logged_in and "user@" in line)):
+                  logged_in = True
+                  probe = (
+                      "echo GRAPHICAL_STATE=$(systemctl is-active graphical.target lightdm.service | tr '\\n' ',')\n"
+                      "echo FAILED_UNITS=$(systemctl --failed --no-legend | wc -l)\n"
+                      "systemctl --failed --no-legend || true\n"
+                      "awk '/MemTotal:/{t=$2}/MemAvailable:/{a=$2}END{printf \"RAM_USED_MB=%.1f\\n\", (t-a)/1024}' /proc/meminfo\n"
+                      "echo ALLBASE_PROBE_DONE\n"
+                  )
+                  proc.stdin.write(probe.encode("utf-8"))
+                  proc.stdin.flush()
+                  probe_sent = True
+
+              m_graph = re.search(r"GRAPHICAL_STATE=([^\s]+)", line)
+              if m_graph and "active" in m_graph.group(1):
+                  graphical_ok = True
+
+              m_fail = re.search(r"FAILED_UNITS=(\d+)", line)
+              if m_fail:
+                  failed_count = int(m_fail.group(1))
+
+              m_ram = re.search(r"RAM_USED_MB=([0-9.]+)", line)
+              if m_ram:
+                  ram_used_mb = float(m_ram.group(1))
+
+              return "ALLBASE_PROBE_DONE" in line
 
           try:
+              fd = proc.stdout.fileno()
               with open(log_path, "w", encoding="utf-8") as logf:
-                  while time.monotonic() < deadline:
-                      line = proc.stdout.readline()
-                      if not line:
+                  done = False
+                  while time.monotonic() < deadline and not done:
+                      ready, _, _ = select.select([fd], [], [], 1.0)
+                      if ready:
+                          chunk = os.read(fd, 4096)
+                          if not chunk:
+                              if proc.poll() is not None:
+                                  break
+                              continue
+                          text = chunk.decode("utf-8", errors="replace")
+                          logf.write(text)
+                          logf.flush()
+                          buf += text
+                          while "\n" in buf:
+                              line, buf = buf.split("\n", 1)
+                              if handle_line(line):
+                                  done = True
+                                  break
+                          if not done and buf and ("login:" in buf.lower() or "$ " in buf or "~$" in buf):
+                              if handle_line(buf):
+                                  done = True
+                              buf = ""
+                      else:
                           if proc.poll() is not None:
                               break
-                          time.sleep(0.2)
-                          continue
-                      logf.write(line)
-                      logf.flush()
-                      captured.append(line)
-
-                      if "Reached target graphical.target" in line or "Started lightdm.service" in line or "Light Display Manager" in line:
-                          graphical_ok = True
-
-                      if not logged_in and ("login:" in line.lower()):
-                          proc.stdin.write("user\n")
-                          proc.stdin.flush()
-                          time.sleep(1.5)
-                          proc.stdin.write("live\n")
-                          proc.stdin.flush()
-                          logged_in = True
-
-                      if not probe_sent and (("$ " in line or "~$" in line) or (logged_in and "user@" in line)):
-                          logged_in = True
-                          probe = (
-                              "echo GRAPHICAL_STATE=$(systemctl is-active graphical.target lightdm.service | tr '\\n' ',')\n"
-                              "echo FAILED_UNITS=$(systemctl --failed --no-legend | wc -l)\n"
-                              "awk '/MemTotal:/{t=$2}/MemAvailable:/{a=$2}END{printf \"RAM_USED_MB=%.1f\\n\", (t-a)/1024}' /proc/meminfo\n"
-                              "echo ALLBASE_PROBE_DONE\n"
-                          )
-                          proc.stdin.write(probe)
-                          proc.stdin.flush()
-                          probe_sent = True
-
-                      m_graph = re.search(r"GRAPHICAL_STATE=([^\s]+)", line)
-                      if m_graph and "active" in m_graph.group(1):
-                          graphical_ok = True
-
-                      m_fail = re.search(r"FAILED_UNITS=(\d+)", line)
-                      if m_fail:
-                          failed_count = int(m_fail.group(1))
-
-                      m_ram = re.search(r"RAM_USED_MB=([0-9.]+)", line)
-                      if m_ram:
-                          ram_used_mb = float(m_ram.group(1))
-
-                      if "ALLBASE_PROBE_DONE" in line:
-                          break
+                          if graphical_ok and not probe_sent and (time.monotonic() - last_nudge) > 15:
+                              proc.stdin.write(b"\n")
+                              proc.stdin.flush()
+                              last_nudge = time.monotonic()
           finally:
               proc.terminate()
               try:
@@ -252,7 +297,7 @@ jobs:
 
           print(f"Smoke Test Summary: graphical_ok={graphical_ok}, failed_units={failed_count}, ram_used_mb={ram_used_mb}")
           if not graphical_ok:
-              print("ERROR: Boot did not reach graphical.target / lightdm within 240s.", file=sys.stderr)
+              print("ERROR: Boot did not reach graphical.target / lightdm within 420s.", file=sys.stderr)
               sys.exit(1)
           if failed_count is None or failed_count != 0:
               print(f"ERROR: Expected 0 failed systemd units, got {failed_count}.", file=sys.stderr)
